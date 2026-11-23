@@ -258,3 +258,27 @@ async fn given_a_booted_station_when_shutdown_is_sent_then_it_closes_its_websock
     assert!(bounded(closed).await.unwrap(), "no close frame");
     assert!(bounded(daemon.child.wait()).await.unwrap().success());
 }
+
+#[tokio::test]
+async fn given_a_removed_station_when_the_same_id_is_spawned_again_then_it_runs_and_nothing_is_rejected()
+ {
+    let daemon = daemon("respawn", "ws://127.0.0.1:1").await;
+    let mut asking = connect(&daemon).await;
+    asking.until("daemon").await;
+    let spawn = r#"{"command":"spawn","stations":[{"id":"CP1"}]}"#;
+
+    asking.send(spawn).await;
+    asking.send(r#"{"command":"remove","station":"CP1"}"#).await;
+    asking.send(spawn).await;
+    asking
+        .send(r#"{"command":"describe","station":"CP1"}"#)
+        .await;
+
+    loop {
+        let line = asking.next().await.expect("connection closed");
+        assert_ne!(line["kind"], "command_rejected", "{line}");
+        if line["kind"] == "station_described" {
+            break;
+        }
+    }
+}
