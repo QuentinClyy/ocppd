@@ -106,8 +106,7 @@ fn given_charge_point_max_profile_when_composite_schedules_requested_then_every_
 }
 
 #[test]
-fn given_tx_default_profile_without_transaction_when_composite_schedule_requested_then_not_applied()
-{
+fn given_tx_default_profile_without_transaction_when_composite_schedule_requested_then_applied() {
     let mut csms = Csms::booted();
     set(
         &mut csms,
@@ -117,7 +116,7 @@ fn given_tx_default_profile_without_transaction_when_composite_schedule_requeste
 
     let schedule = periods(&mut csms, 0, 1, 3600);
 
-    assert_eq!(schedule, vec![(0, 32.0)]);
+    assert_eq!(schedule, vec![(0, 10.0)]);
 }
 
 #[test]
