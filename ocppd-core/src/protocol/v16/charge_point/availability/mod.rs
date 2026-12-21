@@ -15,6 +15,9 @@ use serde_json::json;
 
 impl ChargePoint {
     fn error_code(&self, connector_id: u32) -> ChargePointErrorCode {
+        if connector_id == 0 && self.station_faulted {
+            return ChargePointErrorCode::InternalError;
+        }
         let index = connector_id.checked_sub(1).map(|index| index as usize);
         let fault = index.and_then(|index| self.station.connectors.get(index)?.fault);
         match fault {

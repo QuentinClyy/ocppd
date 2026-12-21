@@ -45,9 +45,9 @@ echo '{"command":"spawn","prefix":"CS","count":10,"ocpp":"2.0.1"}' >&3
 | `{"command":"authorize","station":"CP1","id_tag":"TAG1"}` | present a card; a transaction starts once the CSMS accepts it and an EV is plugged in (`"connector":1` picks the connector) |
 | `{"command":"stop","station":"CP1","connector":1}` | stop the transaction from the station |
 | `{"command":"unplug","station":"CP1","connector":1}` | unplug the EV; a running transaction stops |
-| `{"command":"fault","station":"CP1","connector":1}` | the connector goes `Faulted`: its transaction stops and it refuses new ones |
+| `{"command":"fault","station":"CP1","connector":1}` | the connector goes `Faulted`: its transaction stops and it refuses new ones; `"connector":0` faults the station itself (1.6 only): connector 0 reports `Faulted` and the connectors stay as they are |
 | `{"command":"lock_failure","station":"CP1","connector":1}` | the cable lock breaks: unlocking fails and plugging in faults the connector |
-| `{"command":"clear_fault","station":"CP1","connector":1}` | clear the fault and repair the lock |
+| `{"command":"clear_fault","station":"CP1","connector":1}` | clear the fault and repair the lock; `"connector":0` clears the station fault |
 | `{"command":"power_cut","station":"CP1"}` | the power fails: transactions stop, the station goes down and boots again with its state |
 | `{"command":"disconnect","station":"CP1"}` | take the station offline: its connection closes and it stays offline; transactions go on and their messages wait, as in a network outage |
 | `{"command":"connect","station":"CP1"}` | bring an offline station back: it connects at once |

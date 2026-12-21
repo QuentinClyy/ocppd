@@ -31,6 +31,11 @@ impl ChargePoint {
         if let Intent::Configure { key, value } = &intent {
             return self.configure_locally(out, now, key, value);
         }
+        match intent {
+            Intent::Fault { connector: 0 } => return self.station_faulted = true,
+            Intent::ClearFault { connector: 0 } => return self.station_faulted = false,
+            _ => {}
+        }
         let connector = intent.connector();
         let Some(index) = connector.and_then(|connector| self.index_of(connector)) else {
             return self.reject(out, now, connector, "unknown connector");

@@ -33,6 +33,37 @@ fn given_available_connector_when_faulted_then_faulted_with_internal_error_per_t
 }
 
 #[test]
+fn given_booted_charge_point_when_connector_0_faulted_then_only_connector_0_faulted_per_tc_041() {
+    let mut csms = Csms::booted();
+
+    csms.intent(0, Intent::Fault { connector: 0 });
+
+    let notifications = csms.sent("StatusNotification");
+    let main = notifications.last().unwrap();
+    assert_eq!(main["connectorId"], 0);
+    assert_eq!(main["status"], "Faulted");
+    assert_eq!(main["errorCode"], "InternalError");
+    assert!(
+        notifications
+            .iter()
+            .all(|n| n["connectorId"] != 1 || n["status"] != "Faulted")
+    );
+}
+
+#[test]
+fn given_connector_0_faulted_when_fault_cleared_then_connector_0_available() {
+    let mut csms = Csms::booted();
+    csms.intent(0, Intent::Fault { connector: 0 });
+
+    csms.intent(MINUTE, Intent::ClearFault { connector: 0 });
+
+    let main = csms.sent("StatusNotification").pop().unwrap();
+    assert_eq!(main["connectorId"], 0);
+    assert_eq!(main["status"], "Available");
+    assert_eq!(main["errorCode"], "NoError");
+}
+
+#[test]
 fn given_faulted_connector_when_ev_plugged_and_authorized_then_nothing_starts_per_tc_041() {
     let csms = faulted_with_attempted_start();
 

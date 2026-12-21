@@ -123,6 +123,7 @@ impl ChargePoint {
     pub(crate) fn report_statuses(&mut self, out: &mut Vec<Output>, now: u64) {
         for connector_id in 0..self.reported.len() {
             let status = match connector_id {
+                0 if self.station_faulted => ChargePointStatus::Faulted,
                 0 if self.inoperative[0] => ChargePointStatus::Unavailable,
                 0 => ChargePointStatus::Available,
                 _ => self.status(connector_id - 1, now),
