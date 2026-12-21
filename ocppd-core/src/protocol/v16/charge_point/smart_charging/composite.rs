@@ -26,13 +26,12 @@ impl ChargePoint {
         if let Some(max) = purpose_limit(0, ChargingProfilePurpose::ChargePointMaxProfile) {
             limit = limit.min(max);
         }
-        if started.is_some() {
-            let transaction = purpose_limit(connector, ChargingProfilePurpose::TxProfile)
-                .or_else(|| purpose_limit(connector, ChargingProfilePurpose::TxDefaultProfile))
-                .or_else(|| purpose_limit(0, ChargingProfilePurpose::TxDefaultProfile));
-            if let Some(transaction) = transaction {
-                limit = limit.min(transaction);
-            }
+        let transaction = started
+            .and_then(|_| purpose_limit(connector, ChargingProfilePurpose::TxProfile))
+            .or_else(|| purpose_limit(connector, ChargingProfilePurpose::TxDefaultProfile))
+            .or_else(|| purpose_limit(0, ChargingProfilePurpose::TxDefaultProfile));
+        if let Some(transaction) = transaction {
+            limit = limit.min(transaction);
         }
         limit
     }
