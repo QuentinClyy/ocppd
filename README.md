@@ -56,7 +56,7 @@ ocppd --csms ws://localhost:8180/steve/websocket/CentralSystemService
 
 The [terminal UI](docs/tui.md) opens:
 
-1. `n` opens the spawn form: `tab`, type an id such as `CP1`, then `enter`.
+1. `n` opens the spawn form: `^s`, then `enter`, spawns `CP1`.
 2. `enter` opens the station, `j` selects its connector.
 3. `p` plugs an EV in, `a` asks for an id tag: type `TAG1`, then `enter`.
 4. The connector shows `Charging`, with its power and state of charge. `s`
@@ -102,7 +102,7 @@ For OCPP 2.0.1, spawn with `"ocpp":"2.0.1"`:
 
 ## Documentation
 
-- [Terminal UI](docs/tui.md): the screen, the keys and the spawn form.
+- [Terminal UI](docs/tui.md): the screen and the spawn form.
 - [Daemon](docs/daemon.md): stations that outlive the TUI, sockets, Docker.
 - [Usage](docs/usage.md): the command line, every stdin command, and the events.
 - [Configuration](docs/configuration.md): station settings, security profiles and TLS.

@@ -34,11 +34,11 @@ func rows(f fleet.Fleet, expanded map[string]bool, filter string) []row {
 }
 
 func matches(text, filter string) bool {
-	return strings.Contains(strings.ToLower(text), strings.ToLower(filter))
+	return strings.Contains(strings.ToLower(text), strings.ToLower(strings.TrimSpace(filter)))
 }
 
 func (m Model) visibleRows() []row {
-	return rows(m.fleet, m.expanded, m.filters[fleetPane].String())
+	return rows(m.fleet, m.expanded, m.filters[fleetPane].Value())
 }
 
 func (m Model) selected() (row, bool) {
@@ -49,7 +49,7 @@ func (m Model) selected() (row, bool) {
 	return visible[min(m.cursor, len(visible)-1)], true
 }
 
-func (m Model) move(key string, count int) Model {
+func (m Model) move(key string) Model {
 	visible := m.visibleRows()
 	if len(visible) == 0 {
 		return m
@@ -57,7 +57,7 @@ func (m Model) move(key string, count int) Model {
 	m.cursor = min(m.cursor, len(visible)-1)
 	current := visible[m.cursor]
 	s := m.fleet.Stations[current.station]
-	if index, ok := motion.Move(key, count, m.cursor, len(visible)-1); ok {
+	if index, ok := motion.Move(key, m.cursor, len(visible)-1, m.paneRows(fleetPane)); ok {
 		m.cursor = index
 		return m
 	}

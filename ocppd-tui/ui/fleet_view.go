@@ -9,36 +9,15 @@ import (
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 )
 
-var columns = []int{7, 6, 10, 13, 7, 6, 6}
-
-type cell struct {
-	text  string
-	style lipgloss.Style
-}
-
-func fleetHeader(nameWidth int) string {
-	names := []string{"  STATION", "OCPP", "LINK", "BOOT", "STATUS", "kW", "SOC", "TX"}
-	var line strings.Builder
-	for index, name := range names {
-		line.WriteString(draw.Pad(name, width(index, nameWidth)))
+func (m Model) fleetRow(r row, c columns) []draw.Span {
+	s := m.fleet.Stations[r.station]
+	if r.connector == stationRow {
+		return stationRowSpans(s, m.expanded[s.ID], c)
 	}
-	return line.String()
+	return connectorRowSpans(s.Connectors[r.connector], c)
 }
 
-func fleetLines(f fleet.Fleet, visible []row, expanded map[string]bool, cursor, nameWidth int) []string {
-	lines := make([]string, len(visible))
-	for index, r := range visible {
-		s := f.Stations[r.station]
-		cells := stationCells(s, expanded[s.ID])
-		if r.connector != stationRow {
-			cells = connectorCells(s, r.connector)
-		}
-		lines[index] = renderCells(cells, nameWidth, index == cursor)
-	}
-	return lines
-}
-
-func stationCells(s fleet.Station, isExpanded bool) []cell {
+func stationRowSpans(s fleet.Station, isExpanded bool, c columns) []draw.Span {
 	marker := "▸ "
 	if isExpanded {
 		marker = "▾ "
@@ -47,52 +26,35 @@ func stationCells(s fleet.Station, isExpanded bool) []cell {
 		marker = "  "
 	}
 	status, style := summary(s)
-	return []cell{
-		{marker + s.ID, draw.Plain},
-		{s.Ocpp, draw.Plain},
-		{draw.Dash(s.Link), draw.StatusStyle(s.Link)},
-		{draw.Dash(s.Boot), draw.StatusStyle(s.Boot)},
-		{status, style},
-		{totalKW(s), draw.Plain},
+	return []draw.Span{
+		{Text: "  " + marker, Style: draw.Dim},
+		{Text: draw.Fit(s.ID, c.name-3) + " "},
+		{Text: draw.Pad(s.Ocpp, ocppWidth)},
+		{Text: draw.Pad(draw.Dash(s.Link), linkWidth), Style: draw.StatusStyle(s.Link)},
+		{Text: draw.Pad(draw.Dash(s.Boot), bootWidth), Style: draw.StatusStyle(s.Boot)},
+		{Text: draw.Pad(status, statusWidth), Style: style},
+		{Text: draw.PadLeft(stationKW(s), kwWidth)},
 	}
 }
 
-func connectorCells(s fleet.Station, index int) []cell {
-	c := s.Connectors[index]
-	branch := "  ├─ "
-	if index == len(s.Connectors)-1 {
-		branch = "  └─ "
+func connectorRowSpans(connector fleet.Connector, c columns) []draw.Span {
+	spans := []draw.Span{
+		{Text: draw.Pad("      "+fmt.Sprint(connector.ID), 2+c.name+ocppWidth+linkWidth+bootWidth), Style: draw.Dim},
+		{Text: draw.Pad(draw.Dash(connector.Status), statusWidth), Style: draw.StatusStyle(connector.Status)},
 	}
-	kw, soc := "—", "—"
-	if c.Sampled {
-		kw, soc = fmt.Sprintf("%.1f", c.PowerW/1000), fmt.Sprintf("%.0f%%", c.Soc*100)
+	if !connector.Sampled {
+		return append(spans, draw.Span{
+			Text:  draw.PadLeft("—", kwWidth) + draw.Pad("", gapWidth) + draw.Pad("—", c.soc()) + draw.Dash(connector.Transaction),
+			Style: draw.Dim,
+		})
 	}
-	return []cell{
-		{branch + fmt.Sprint(c.ID), draw.Dim},
-		{"", draw.Plain},
-		{"", draw.Plain},
-		{"", draw.Plain},
-		{draw.Dash(c.Status), draw.StatusStyle(c.Status)},
-		{kw, draw.Plain},
-		{soc, draw.Plain},
-		{draw.Tail(c.Transaction, columns[6]-1), draw.Plain},
+	spans = append(spans, draw.Span{Text: draw.PadLeft(fmt.Sprintf("%.1f", connector.PowerW/1000), kwWidth) + draw.Pad("", gapWidth)})
+	percent := fmt.Sprintf("%.0f%%", connector.Soc*100)
+	if c.hasGauge {
+		spans = append(spans, draw.Gauge(connector.Soc, gaugeCells)...)
+		percent = draw.PadLeft(percent, 5)
 	}
-}
-
-func renderCells(cells []cell, nameWidth int, isSelected bool) string {
-	var line strings.Builder
-	for index, c := range cells {
-		text := draw.Pad(c.text, width(index, nameWidth))
-		if isSelected {
-			line.WriteString(text)
-		} else {
-			line.WriteString(c.style.Render(text))
-		}
-	}
-	if isSelected {
-		return draw.Selected.Render(draw.Pad(line.String(), fleetWidth(nameWidth)))
-	}
-	return strings.TrimRight(line.String(), " ")
+	return append(spans, draw.Span{Text: draw.Pad(percent, socWidth) + draw.Dash(draw.Tail(connector.Transaction, txDigits))})
 }
 
 func summary(s fleet.Station) (string, lipgloss.Style) {
@@ -101,15 +63,17 @@ func summary(s fleet.Station) (string, lipgloss.Style) {
 		switch {
 		case c.Status == "Faulted":
 			faulted++
-		case c.Sampled && c.PowerW > 0:
+		case isCharging(c):
 			charging++
 		case c.Status == "Reserved":
 			reserved++
 		}
 	}
 	switch {
+	case s.Faulted:
+		return "station fault", draw.Bad
 	case faulted > 0:
-		return fmt.Sprintf("%d faulted", faulted), draw.Warn
+		return fmt.Sprintf("%d faulted", faulted), draw.Bad
 	case charging > 0:
 		return fmt.Sprintf("%d charging", charging), draw.Good
 	case reserved > 0:
@@ -118,30 +82,73 @@ func summary(s fleet.Station) (string, lipgloss.Style) {
 	return "", draw.Plain
 }
 
-func totalKW(s fleet.Station) string {
-	total, sampled := 0.0, false
+func isCharging(c fleet.Connector) bool {
+	return c.Sampled && c.PowerW > 0
+}
+
+func stationKW(s fleet.Station) string {
+	total, isSampled := 0.0, false
 	for _, c := range s.Connectors {
 		if c.Sampled {
-			total, sampled = total+c.PowerW, true
+			total, isSampled = total+c.PowerW, true
 		}
 	}
-	if !sampled {
+	if !isSampled {
 		return "—"
 	}
 	return fmt.Sprintf("%.1f", total/1000)
 }
 
-func width(index, nameWidth int) int {
-	if index == 0 {
-		return nameWidth
+func (m Model) totals() string {
+	var charging, faulted, down, off int
+	watts := 0.0
+	for _, s := range m.fleet.Stations {
+		switch s.Link {
+		case "down":
+			down++
+		case "off":
+			off++
+		}
+		if s.Faulted {
+			faulted++
+		}
+		for _, c := range s.Connectors {
+			if isCharging(c) {
+				charging++
+				watts += c.PowerW
+			}
+			if c.Status == "Faulted" {
+				faulted++
+			}
+		}
 	}
-	return columns[index-1]
+	parts := []string{m.stationCount()}
+	if charging > 0 {
+		parts = append(parts, draw.Good.Render(fmt.Sprintf("%d charging", charging)), fmt.Sprintf("%.1f kW", watts/1000))
+	}
+	if faulted > 0 {
+		parts = append(parts, draw.Bad.Render(fmt.Sprintf("%d faulted", faulted)))
+	}
+	if down > 0 {
+		parts = append(parts, draw.Bad.Render(fmt.Sprintf("%d down", down)))
+	}
+	if off > 0 {
+		parts = append(parts, draw.Dim.Render(fmt.Sprintf("%d off", off)))
+	}
+	return "  " + strings.Join(parts, draw.Dim.Render(" · "))
 }
 
-func fleetWidth(nameWidth int) int {
-	total := nameWidth
-	for _, column := range columns {
-		total += column
+func (m Model) stationCount() string {
+	count := draw.Plural(len(m.fleet.Stations), "station")
+	filter := m.filters[fleetPane].Value()
+	if filter == "" {
+		return count
 	}
-	return total
+	shown := 0
+	for _, r := range m.visibleRows() {
+		if r.connector == stationRow {
+			shown++
+		}
+	}
+	return fmt.Sprintf("%d of %s", shown, count) + draw.Dim.Render(" · ") + draw.Accent.Render("/"+filter)
 }

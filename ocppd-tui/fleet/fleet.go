@@ -17,6 +17,7 @@ type Station struct {
 	Ocpp       string
 	Link       string
 	Held       bool
+	Faulted    bool
 	Boot       string
 	Since      int64
 	Connectors []Connector
@@ -73,6 +74,7 @@ func (f *Fleet) apply(e event) {
 		s.Boot = e.Status
 	case "status_changed":
 		if e.slot() == 0 {
+			s.Faulted = e.Status == "Faulted"
 			return
 		}
 		s.Ocpp = version(e)

@@ -2,11 +2,29 @@ package ui
 
 import (
 	"fmt"
+	"reflect"
+	"runtime"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/fleet"
 )
+
+func settle(m Model, cmd tea.Cmd) Model {
+	if cmd == nil || m.form == nil || strings.Contains(runtime.FuncForPC(reflect.ValueOf(cmd).Pointer()).Name(), "Blink") {
+		return m
+	}
+	msg := cmd()
+	if commands := reflect.ValueOf(msg); commands.Kind() == reflect.Slice && commands.Type().Elem() == reflect.TypeFor[tea.Cmd]() {
+		for index := range commands.Len() {
+			m = settle(m, commands.Index(index).Interface().(tea.Cmd))
+		}
+		return m
+	}
+	next, cmd := m.Update(msg)
+	return settle(next.(Model), cmd)
+}
 
 func fleetOf(lines ...string) fleet.Fleet {
 	var f fleet.Fleet
@@ -35,8 +53,8 @@ func expandAll(m Model) Model {
 
 func press(m Model, keys ...string) Model {
 	for _, key := range keys {
-		next, _ := m.key(keyMsg(key))
-		m = next.(Model)
+		next, cmd := m.key(keyMsg(key))
+		m = settle(next, cmd)
 	}
 	return m
 }
@@ -71,12 +89,8 @@ func keyMsg(key string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyDelete}
 	case "shift+tab":
 		return tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}
-	case "ctrl+u", "ctrl+d", "ctrl+n", "ctrl+h", "ctrl+j", "ctrl+k", "ctrl+l":
+	case "ctrl+u", "ctrl+d", "ctrl+s":
 		return tea.KeyPressMsg{Code: rune(key[5]), Mod: tea.ModCtrl}
-	case "ctrl+up":
-		return tea.KeyPressMsg{Code: tea.KeyUp, Mod: tea.ModCtrl}
-	case "ctrl+right":
-		return tea.KeyPressMsg{Code: tea.KeyRight, Mod: tea.ModCtrl}
 	}
 	return tea.KeyPressMsg{Code: []rune(key)[0], Text: key}
 }
@@ -137,11 +151,11 @@ func Test_given_an_expanded_station_when_h_then_it_stays_open(t *testing.T) {
 	}
 }
 
-func Test_given_the_first_row_when_G_then_the_last_row_and_gg_goes_back(t *testing.T) {
+func Test_given_the_first_row_when_G_then_the_last_row_and_g_goes_back(t *testing.T) {
 	m := press(twoStations(), "G")
 
 	last, _ := m.selected()
-	m = press(m, "g", "g")
+	m = press(m, "g")
 	first, _ := m.selected()
 
 	if last != (row{1, 0}) || first != (row{0, stationRow}) {
@@ -225,35 +239,5 @@ func Test_given_more_stations_than_rows_when_j_passes_the_bottom_then_the_view_f
 
 	if down.fleetTop() != 1 || up.fleetTop() != 1 {
 		t.Fatalf("got down %d, up %d", down.fleetTop(), up.fleetTop())
-	}
-}
-
-func Test_given_a_count_when_j_then_the_cursor_moves_that_many_rows(t *testing.T) {
-	m, _ := recording()
-
-	m = press(m, "3", "j")
-
-	if m.cursor != 3 {
-		t.Fatalf("got %d", m.cursor)
-	}
-}
-
-func Test_given_a_count_when_G_then_the_cursor_goes_to_that_row(t *testing.T) {
-	m, _ := recording()
-
-	m = press(m, "2", "G")
-
-	if m.cursor != 1 {
-		t.Fatalf("got %d", m.cursor)
-	}
-}
-
-func Test_given_a_count_past_the_end_when_gg_then_the_cursor_stops_on_the_last_row(t *testing.T) {
-	m, _ := recording()
-
-	m = press(m, "9", "9", "g", "g")
-
-	if m.cursor != len(m.visibleRows())-1 {
-		t.Fatalf("got %d", m.cursor)
 	}
 }

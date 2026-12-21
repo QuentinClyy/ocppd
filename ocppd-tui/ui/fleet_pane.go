@@ -6,23 +6,22 @@ import (
 )
 
 func (m Model) fleetPane(a area) []string {
-	nameWidth := narrowName
 	track := " "
 	if a.x+a.width < m.width {
-		nameWidth, track = wideName, draw.Dim.Render("│")
+		track = draw.Dim.Render("│")
 	}
+	c := m.columnsWithin(a.width)
 	visible := m.visibleRows()
-	cursor := min(m.cursor, max(len(visible)-1, 0))
-	lines := fleetLines(m.fleet, visible, m.expanded, cursor, nameWidth)
-	if m.focus != fleetPane && cursor < len(lines) {
-		lines[cursor] = draw.Idle.Render(draw.Pad(ansi.Strip(lines[cursor]), fleetWidth(nameWidth)))
+	cursor := min(m.cursor, len(visible)-1)
+	top := m.fleetTop()
+	content := make([]string, m.paneRows(fleetPane))
+	for index, r := range draw.Window(visible, top, len(content)) {
+		if m.focus == fleetPane && top+index == cursor {
+			content[index] = draw.SelectedRow(m.fleetRow(r, c), a.width-1)
+		} else {
+			content[index] = draw.Row(m.fleetRow(r, c))
+		}
 	}
-	height := max(a.height-1, 0)
-	content := make([]string, height)
-	for index, line := range draw.Window(lines, m.fleetTop(), height) {
-		content[index] = " " + line
-	}
-	content = draw.Scrollbar(content, a.width, len(visible), m.fleetTop(), track)
-	title := draw.Pad(ansi.Truncate(" "+m.title(fleetPane, fleetHeader(nameWidth)), a.width-1, ""), a.width-1) + track
-	return append([]string{title}, content...)
+	header := draw.Pad(ansi.Truncate("  "+draw.Dim.Render(c.header()), a.width-1, ""), a.width-1) + track
+	return append([]string{header}, draw.Scrollbar(content, a.width, len(visible), top, track)...)
 }
