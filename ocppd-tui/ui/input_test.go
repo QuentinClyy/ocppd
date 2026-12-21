@@ -13,7 +13,7 @@ func sized(m Model, width, height int) Model {
 
 func content(m Model, p pane) (int, int) {
 	a, _ := m.layout().find(p)
-	return a.y + 1, a.height - 1
+	return a.y + headRows(p), a.height - headRows(p)
 }
 
 func wheelAt(m Model, button tea.MouseButton, x, y, times int) Model {

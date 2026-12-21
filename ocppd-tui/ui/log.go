@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 )
 
 const logLimit = 10000
@@ -14,21 +16,32 @@ const logLimit = 10000
 type entry struct {
 	station string
 	clock   string
+	kind    string
 	text    string
+	isAlarm bool
+}
+
+func (e entry) spans() []draw.Span {
+	if e.clock == "" {
+		return []draw.Span{{Text: e.text}}
+	}
+	return append([]draw.Span{{Text: e.clock + "  ", Style: draw.Dim}, {Text: draw.Pad(e.station, 10) + " "}}, e.event()...)
+}
+
+func (e entry) event() []draw.Span {
+	kind := draw.Plain
+	if e.isAlarm {
+		kind = draw.Bad
+	}
+	return []draw.Span{{Text: draw.Pad(e.kind, 22) + " ", Style: kind}, {Text: e.text, Style: draw.Dim}}
 }
 
 func (e entry) line() string {
-	if e.clock == "" {
-		return e.text
+	var line strings.Builder
+	for _, s := range e.spans() {
+		line.WriteString(s.Text)
 	}
-	return fmt.Sprintf("%s  %-10s %s", e.clock, e.station, e.text)
-}
-
-func (e entry) withoutStation() string {
-	if e.clock == "" {
-		return e.text
-	}
-	return e.clock + "  " + e.text
+	return line.String()
 }
 
 func logEntry(raw string, zone *time.Location) entry {
@@ -45,8 +58,13 @@ func logEntry(raw string, zone *time.Location) entry {
 			fields = append(fields, key+"="+text(event[key]))
 		}
 	}
-	clock := time.UnixMilli(int64(at)).In(zone).Format("15:04:05")
-	return entry{station: station, clock: clock, text: fmt.Sprintf("%-22s %s", kind, strings.Join(fields, " "))}
+	return entry{
+		station: station,
+		clock:   time.UnixMilli(int64(at)).In(zone).Format("15:04:05"),
+		kind:    kind,
+		text:    strings.Join(fields, " "),
+		isAlarm: kind == "connect_failed" || kind == "intent_rejected" || event["status"] == "Faulted",
+	}
 }
 
 func text(value any) string {
@@ -73,18 +91,22 @@ func (m Model) addLog(line entry) Model {
 	if !m.showsLog(line) {
 		return m
 	}
-	if m.visual {
+	if m.isSelecting {
 		m.logAnchor++
 	}
-	if m.logCursor > 0 || m.visual {
+	if m.logCursor > 0 || m.isSelecting {
 		m.logCursor++
 		m.logOffset++
 	}
 	return m
 }
 
-func (m Model) logPage() int {
-	return max(m.height/4, 1)
+func (m Model) showLog(byStation bool) Model {
+	if m.byStation == byStation {
+		return m
+	}
+	m.byStation = byStation
+	return m.resetLog()
 }
 
 func (m Model) logStation() string {
@@ -96,16 +118,16 @@ func (m Model) logStation() string {
 }
 
 func (m Model) showsLog(e entry) bool {
-	station := m.logStation()
-	return (station == "" || e.station == station) && matches(e.line(), m.filters[logPane].String())
+	station, filter := m.logStation(), m.filters[logPane].Value()
+	return (station == "" || e.station == station) && (filter == "" || matches(e.line(), filter))
 }
 
-func (m Model) logLines() []string {
-	var lines []string
+func (m Model) shownLog() []entry {
+	var shown []entry
 	for _, e := range m.log {
 		if m.showsLog(e) {
-			lines = append(lines, e.line())
+			shown = append(shown, e)
 		}
 	}
-	return lines
+	return shown
 }

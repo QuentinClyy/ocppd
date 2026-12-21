@@ -1,19 +1,10 @@
 package ui
 
 import (
-	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 	"github.com/charmbracelet/x/ansi"
-)
-
-const (
-	wideWidth   = 150
-	narrowName  = 24
-	wideName    = 20
-	filterWidth = 40
 )
 
 func render(m Model) string {
@@ -21,120 +12,98 @@ func render(m Model) string {
 }
 
 func frame(m Model) []string {
-	rule := " " + draw.Dim.Render(strings.Repeat("─", max(m.width-2, 0)))
-	right := draw.Dim.Render(m.stationCount())
-	if m.outdated() {
-		right = draw.Warn.Render("daemon "+m.daemon+" ≠ "+m.expected+" · Q restarts") + "  " + right
+	rows := max(m.height-footerRows, 0)
+	var prompt []string
+	if m.asks() {
+		rows = max(rows-promptRows, 0)
+		prompt = append([]string{""}, m.form.Lines()...)
 	}
-	header := " " + draw.Bold.Render("OCPPD") + "  " + draw.Dim.Render(m.csms)
-	room := max(m.width-ansi.StringWidth(right)-2, 0)
-	header = draw.Pad(ansi.Truncate(header, room, "…"), room+1) + right
-	var lines []string
-	switch {
-	case m.help:
-		lines = m.modal(draw.Frame{Title: draw.Bold.Render("keys"), Lines: draw.HelpLines(m.helpBindings()), Top: m.helpTop, Width: helpWidth})
-	case m.form != nil:
-		lines = m.modal(m.form.Frame(m.modalRows()))
-	case m.details != nil:
-		lines = m.detailsFrame()
-	default:
-		lines = m.body(m.layout(), rule)
-	}
-	bar := draw.KeyBar(m.width, bindingsFor(m.focus), m.pending)
-	switch {
-	case m.yanked > 0:
-		bar = " " + plural(m.yanked, "line") + " yanked"
-	case m.visual:
-		newest, oldest := m.selection()
-		showcmd := m.pending
-		if showcmd == "" {
-			showcmd = strconv.Itoa(oldest - newest + 1)
-		}
-		bar = visualBar(m.width, showcmd)
-	case m.prompt != nil:
-		bar = m.prompt.view()
-	case m.filtering:
-		bar = " " + draw.Accent.Render("/") + " " + m.filters[m.focus].View(filterWidth) + "   " + draw.Accent.Render("enter") + " keep  " + draw.Accent.Render("esc") + " clear"
-	case m.help:
-		bar = draw.WithShowcmd(" "+draw.Accent.Render("j/k")+" scroll  "+draw.Accent.Render("esc")+" close", m.width, m.pending)
-	case m.form != nil:
-		bar = m.form.Bar(m.width)
-	case m.confirm != nil:
-		bar = m.confirm.bar()
-	case m.details != nil:
-		bar = m.details.Bar(m.width)
-	}
-	screen := append([]string{header, rule}, lines...)
-	screen = append(screen, rule, bar)
-	for index, line := range screen {
-		screen[index] = ansi.Truncate(line, m.width, "")
-	}
-	return screen
-}
-
-func plural(count int, noun string) string {
-	if count == 1 {
-		return "1 " + noun
-	}
-	return fmt.Sprintf("%d %ss", count, noun)
-}
-
-func (m Model) stationCount() string {
-	count := plural(len(m.fleet.Stations), "station")
-	filter := m.filters[fleetPane].String()
-	if filter == "" {
-		return count
-	}
-	shown := 0
-	for _, r := range m.visibleRows() {
-		if r.connector == stationRow {
-			shown++
-		}
-	}
-	return fmt.Sprintf("%d of %s · /%s", shown, count, filter)
-}
-
-func (m Model) body(l layout, rule string) []string {
-	var panes [][]string
-	for _, a := range l.areas {
-		panes = append(panes, m.paneLines(a))
-	}
-	if l.side {
-		return besides(panes)
-	}
-	var lines []string
-	for index, pane := range panes {
-		if index > 0 {
-			lines = append(lines, rule)
-		}
-		lines = append(lines, pane...)
+	lines := draw.Fill(draw.Window(m.screen(rows), 0, rows), rows)
+	lines = append(append(lines, prompt...), "", m.bar())
+	for index, line := range lines {
+		lines[index] = ansi.Truncate(line, m.width, "")
 	}
 	return lines
 }
 
-func besides(panes [][]string) []string {
-	lines := make([]string, len(panes[0]))
-	for _, pane := range panes {
-		for index, line := range pane {
-			lines[index] += line
-		}
+func (m Model) asks() bool {
+	return m.form != nil && m.form.IsPrompt()
+}
+
+func (m Model) screen(rows int) []string {
+	switch {
+	case m.help:
+		return m.helpScreen(rows)
+	case m.actions != nil && m.details != nil:
+		return m.detailsWithActions(rows)
+	case m.form != nil && !m.asks() && m.actions == nil:
+		return m.form.Lines()
+	case m.details != nil:
+		return m.detailsScreen(rows)
+	}
+	return append([]string{m.header(), "", m.totals(), ""}, m.body(m.layout())...)
+}
+
+func (m Model) header() string {
+	left := " " + draw.Tag.Render(" ocppd ") + "  " + draw.Dim.Render(m.csms)
+	if !m.outdated() {
+		return left
+	}
+	return draw.Split(left, draw.Warn.Render("daemon "+m.daemon+" ≠ "+m.expected+" · Q restarts")+"  ", m.width)
+}
+
+func (m Model) body(l layout) []string {
+	var panes [][]string
+	for _, a := range l.areas {
+		panes = append(panes, m.paneLines(a))
+	}
+	switch {
+	case len(panes) == 1:
+		return panes[0]
+	case l.side:
+		return besides(panes[0], panes[1])
+	}
+	return append(append(panes[0], ""), panes[1]...)
+}
+
+func besides(left, right []string) []string {
+	lines := make([]string, len(left))
+	for index := range left {
+		lines[index] = left[index] + right[index]
 	}
 	return lines
 }
 
 func (m Model) paneLines(a area) []string {
-	switch a.pane {
-	case fleetPane:
+	if a.pane == fleetPane {
 		return m.fleetPane(a)
-	case logPane:
-		return m.logPane(a)
 	}
-	return nil
+	if m.actions != nil {
+		return m.actionsPanel(a.width, a.height)
+	}
+	return m.logPane(a)
 }
 
-func (m Model) title(p pane, text string) string {
-	if m.focus == p {
-		return draw.Bold.Render(text)
+func (m Model) bar() string {
+	switch {
+	case m.notice != "":
+		return "  " + draw.Good.Render("✔ ") + m.notice
+	case m.form != nil:
+		return m.form.Hints()
+	case m.help:
+		return draw.Hints(draw.Hint{Keys: "j k", Action: "scroll"}, draw.Hint{Keys: "esc", Action: "close"})
+	case m.filtering:
+		return "  " + draw.Accent.Render("/") + m.filters[m.focus].View() + "  " +
+			draw.Hints(draw.Hint{Keys: "enter", Action: "keep"}, draw.Hint{Keys: "esc", Action: "clear"})
+	case m.actions != nil:
+		return draw.Hints(draw.Hint{Keys: "j k", Action: "move"}, draw.Hint{Keys: "enter", Action: "run, or press the letter"},
+			draw.Hint{Keys: "esc", Action: "close"})
+	case m.details != nil:
+		return m.details.KeyBar(m.width)
+	case m.isSelecting:
+		newest, oldest := m.selection()
+		return draw.Hints(draw.Hint{Keys: "j k", Action: "extend"},
+			draw.Hint{Keys: "y", Action: "copy " + draw.Plural(oldest-newest+1, "line")}, draw.Hint{Keys: "esc", Action: "cancel"})
 	}
-	return draw.Dim.Render(text)
+	return draw.KeyBar(m.width, bindingsFor(m.focus))
 }

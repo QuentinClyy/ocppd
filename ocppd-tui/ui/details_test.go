@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ocppd"
-	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/command"
 )
 
 func Test_given_a_selected_station_when_space_then_its_details_open(t *testing.T) {
@@ -14,7 +13,7 @@ func Test_given_a_selected_station_when_space_then_its_details_open(t *testing.T
 
 	m = press(m, "space")
 
-	if m.details == nil || m.details.ID() != "EVB-0001" {
+	if m.details == nil || m.details.ID() != "CP1" {
 		t.Fatalf("got %+v", m.details)
 	}
 }
@@ -24,7 +23,7 @@ func Test_given_a_charging_station_when_its_details_are_drawn_then_the_connector
 
 	text := strings.Join(screen(m, 100, 30), "\n")
 
-	if !strings.Contains(text, "1   Charging     11.0    47%    0.0 kWh") || !strings.Contains(text, "1042") {
+	if !strings.Contains(text, "1    Charging        11.0   ━━━━━━━━━━━━━━━━━━━━━━━━  47%       0.0 kWh   1042") {
 		t.Fatalf("got\n%s", text)
 	}
 }
@@ -35,7 +34,7 @@ func Test_given_a_connected_station_when_its_details_are_drawn_then_it_is_up_sin
 
 	text := strings.Join(screen(m, 100, 30), "\n")
 
-	if !strings.Contains(text, "since") || !strings.Contains(text, "00:00:00") {
+	if !strings.Contains(text, "since 00:00:00") {
 		t.Fatalf("got\n%s", text)
 	}
 }
@@ -51,16 +50,6 @@ func Test_given_details_open_when_j_then_p_then_plug_in_is_sent_for_the_second_c
 	}
 }
 
-func Test_given_details_open_when_a_then_the_id_tag_prompt_targets_the_selected_connector(t *testing.T) {
-	m, _ := recording()
-
-	m = press(m, "space", "a")
-
-	if m.prompt == nil || m.prompt.at != (command.Target{Station: "CP1", Connector: 1}) || m.details == nil {
-		t.Fatalf("got prompt %+v, details %+v", m.prompt, m.details)
-	}
-}
-
 func Test_given_details_open_when_esc_then_they_close(t *testing.T) {
 	m := press(charging(), "space")
 
@@ -73,7 +62,7 @@ func Test_given_details_open_when_esc_then_they_close(t *testing.T) {
 
 func Test_given_details_open_when_the_station_is_removed_then_the_next_key_closes_them(t *testing.T) {
 	m := press(charging(), "space")
-	m.fleet.Remove("EVB-0001")
+	m.fleet.Remove("CP1")
 
 	m = press(m, "j")
 

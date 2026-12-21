@@ -13,19 +13,9 @@ func Follow(top, cursor, rows, total int) int {
 	return max(top, 0)
 }
 
-func Window(lines []string, top, height int) []string {
+func Window[T any](lines []T, top, height int) []T {
 	top = min(top, len(lines))
-	return lines[top:min(top+height, len(lines))]
-}
-
-func TailLines(lines []string, height, offset int) []string {
-	end := max(len(lines)-offset, 0)
-	shown := lines[max(end-max(height, 0), 0):end]
-	out := make([]string, len(shown))
-	for index, line := range shown {
-		out[index] = " " + line
-	}
-	return out
+	return lines[top:min(top+max(height, 0), len(lines))]
 }
 
 func Fill(lines []string, height int) []string {
@@ -49,7 +39,7 @@ func Scrollbar(lines []string, width, total, top int, track string) []string {
 	for index, line := range lines {
 		mark := track
 		if index >= start && index < end {
-			mark = Accent.Render("▐")
+			mark = Dim.Render("▐")
 		}
 		lines[index] = Pad(ansi.Truncate(line, width-1, ""), width-1) + mark
 	}
