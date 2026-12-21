@@ -6,13 +6,15 @@ mod shell;
 mod tui;
 
 use clients::{daemon, listen::Address, stdio};
+use csms::address::Csms;
+use csms::saved;
 use shell::dispatch::Shell;
 use std::process::ExitCode;
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let (csms, json, addresses) = match cli::parse(&args, std::env::var("OCPPD_CSMS").ok()) {
+    let (given, json, addresses) = match cli::parse(&args, std::env::var("OCPPD_CSMS").ok()) {
         Ok(cli::Cli::Run { csms, json, listen }) => (csms, json, listen),
         Ok(cli::Cli::Help) => {
             print!("{}", cli::HELP);
@@ -24,6 +26,11 @@ async fn main() -> ExitCode {
         }
         Err(err) => return usage_error(&err),
     };
+    let saved = saved::path(|key| std::env::var(key).ok());
+    let csms = given
+        .clone()
+        .or_else(|| saved::load(&saved))
+        .unwrap_or_default();
     if !addresses.is_empty() {
         let token = std::env::var("OCPPD_TOKEN")
             .ok()
@@ -34,15 +41,15 @@ async fn main() -> ExitCode {
         if tcp && token.is_none() {
             return usage_error("listening on tcp needs OCPPD_TOKEN");
         }
-        return daemon::run(Shell::start(), &csms, &addresses, token).await;
+        return daemon::run(Shell::start(), csms, saved, &addresses, token).await;
     }
     if !json
         && tui::interactive()
-        && let Some(code) = open_tui(&csms)
+        && let Some(code) = open_tui(given.as_ref())
     {
         return code;
     }
-    stdio::run(Shell::start(), &csms).await
+    stdio::run(Shell::start(), csms, saved).await
 }
 
 fn usage_error(err: &str) -> ExitCode {
@@ -50,7 +57,7 @@ fn usage_error(err: &str) -> ExitCode {
     ExitCode::from(2)
 }
 
-fn open_tui(csms: &str) -> Option<ExitCode> {
+fn open_tui(csms: Option<&Csms>) -> Option<ExitCode> {
     let ocppd = std::env::current_exe().ok();
     let beside = ocppd.as_deref().and_then(|exe| exe.parent());
     let path = std::env::var_os("PATH");

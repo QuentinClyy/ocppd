@@ -50,7 +50,6 @@ pub enum Listener {
 pub struct Session {
     pub requests: UnboundedSender<Request>,
     pub control: UnboundedSender<Control>,
-    pub greeting: String,
 }
 
 pub async fn bind(address: &Address) -> io::Result<Listener> {
@@ -108,11 +107,10 @@ where
         }
     }
     let (client, mut outbox) = unbounded_channel();
-    if client.send(session.greeting.clone()).is_err()
-        || session
-            .control
-            .send(Control::Attach(client.clone()))
-            .is_err()
+    if session
+        .control
+        .send(Control::Attach(client.clone()))
+        .is_err()
     {
         return;
     }

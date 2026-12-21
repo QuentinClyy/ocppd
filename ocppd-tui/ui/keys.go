@@ -36,6 +36,7 @@ var paneBindings = map[pane][]draw.Binding{
 
 var globalBindings = []draw.Binding{
 	{Group: "general", Keys: "n", Help: "spawn stations", Bar: "spawn"},
+	{Group: "general", Keys: "S", Help: "csms address"},
 	{Group: "general", Keys: "drag", Help: "select and copy"},
 	{Group: "general", Keys: "q", Help: "quit, stations keep running", Bar: "quit"},
 	{Group: "general", Keys: "Q", Help: "stop the daemon"},

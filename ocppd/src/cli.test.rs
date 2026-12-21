@@ -4,9 +4,13 @@ fn args(text: &str) -> Vec<String> {
     text.split_whitespace().map(String::from).collect()
 }
 
-fn run(csms: &str) -> Result<Cli, String> {
+fn csms(url: &str) -> Option<Csms> {
+    Some(Csms::default().with(url).unwrap())
+}
+
+fn run(url: &str) -> Result<Cli, String> {
     Ok(Cli::Run {
-        csms: csms.into(),
+        csms: csms(url),
         json: false,
         listen: Vec::new(),
     })
@@ -65,15 +69,6 @@ fn given_help_or_version_flags_when_parsed_then_help_or_version_even_without_csm
 }
 
 #[test]
-fn given_no_csms_at_all_when_parsed_then_usage_error() {
-    let given = args("");
-
-    let cli = parse(&given, Some(String::new()));
-
-    assert_eq!(cli, Err("missing --csms <url> (or OCPPD_CSMS)".into()));
-}
-
-#[test]
 fn given_csms_flag_without_url_when_parsed_then_usage_error() {
     let given = args("--csms");
 
@@ -98,7 +93,7 @@ fn given_json_flag_when_parsed_then_run_in_json_lines_mode() {
     let cli = parse(&given, None);
 
     let expected = Cli::Run {
-        csms: "ws://csms.example".into(),
+        csms: csms("ws://csms.example"),
         json: true,
         listen: Vec::new(),
     };
@@ -113,7 +108,7 @@ fn given_two_listen_flags_when_parsed_then_both_addresses_in_order() {
     let cli = parse(&given, None);
 
     let expected = Cli::Run {
-        csms: "ws://csms.example".into(),
+        csms: csms("ws://csms.example"),
         json: false,
         listen: vec![
             Address::Unix("/tmp/ocppd.sock".into()),
@@ -132,5 +127,47 @@ fn given_a_listen_address_without_a_scheme_when_parsed_then_usage_error() {
     assert_eq!(
         cli,
         Err("listen address '/tmp/ocppd.sock' must be unix:<path> or tcp:<host>:<port>".into())
+    );
+}
+
+#[test]
+fn given_no_csms_anywhere_when_parsed_then_run_without_one() {
+    let cli = parse(&args("--json"), Some(String::new()));
+
+    assert_eq!(
+        cli,
+        Ok(Cli::Run {
+            csms: None,
+            json: true,
+            listen: Vec::new(),
+        })
+    );
+}
+
+#[test]
+fn given_a_ws_and_a_wss_flag_when_parsed_then_both_are_kept() {
+    let given = args("--csms wss://b/{ocpp}/ --csms=ws://a/{ocpp}");
+
+    let cli = parse(&given, None);
+
+    assert_eq!(
+        cli,
+        Ok(Cli::Run {
+            csms: Some(Csms::pair("ws://a/{ocpp}", "wss://b/{ocpp}").unwrap()),
+            json: false,
+            listen: Vec::new(),
+        })
+    );
+}
+
+#[test]
+fn given_a_url_that_is_not_a_websocket_when_parsed_then_usage_error_naming_it() {
+    assert_eq!(
+        parse(&args("--csms http://a"), None),
+        Err("http://a is not a ws:// or wss:// url".into())
+    );
+    assert_eq!(
+        parse(&args(""), Some("http://a".into())),
+        Err("OCPPD_CSMS: http://a is not a ws:// or wss:// url".into())
     );
 }

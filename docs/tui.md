@@ -20,6 +20,8 @@ terminal's own.
 - **x** opens the actions: faults, offline, power cut, backup power and failed
   transfers. Press the letter of one to run it. Most letters also work without
   **x**; **?** lists them.
+- **S** sets the CSMS address new stations use. It opens by itself the first
+  time, and shows where each OCPP version and security profile connects.
 - **q** quits and leaves the stations running. **Q** stops them and the daemon.
 
 ## Spawning stations

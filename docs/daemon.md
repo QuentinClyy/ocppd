@@ -37,14 +37,16 @@ it first, within 5 seconds:
 | What | Where |
 |---|---|
 | socket that `ocppd` and the TUI use | `OCPPD_SOCKET`, else `$XDG_RUNTIME_DIR/ocppd.sock`, else `~/.ocppd.sock` |
+| CSMS url saved by `set_csms` | `$XDG_CONFIG_HOME/ocppd/csms.json`, else `~/.config/ocppd/csms.json` |
 | log of a daemon started by `ocppd` | `$XDG_STATE_HOME/ocppd/ocppd.log`, else `~/.local/state/ocppd/ocppd.log` |
 
 ## What a client receives
 
 1. One line about the daemon:
    ```
-   {"kind":"daemon","csms":"ws://…","version":"…"}
+   {"kind":"daemon","csms":"ws://…","wss":"wss://…","version":"…"}
    ```
+   It comes again when `set_csms` changes the url.
 2. A snapshot: the latest event of each kind for each station and connector,
    in time order. It is enough to rebuild the state of the fleet.
 3. Every event from then on.

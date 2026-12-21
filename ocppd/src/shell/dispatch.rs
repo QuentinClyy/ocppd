@@ -1,7 +1,11 @@
+use crate::clients::daemon::greeting;
 use crate::clients::hub::{Client, Control};
+use crate::csms::address::Csms;
+use crate::csms::saved;
 use crate::shell::commands::{self, Command, Stations};
 use crate::shell::rejection::Rejection;
 use ocppd_core::api::event::Event;
+use std::path::PathBuf;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
 
@@ -38,7 +42,7 @@ impl Shell {
         }
     }
 
-    pub async fn run(self, csms: &str) -> Ended {
+    pub async fn run(self, csms: Csms, saved: PathBuf) -> Ended {
         let Shell {
             events,
             control,
@@ -46,12 +50,13 @@ impl Shell {
             inbox,
         } = self;
         drop(requests);
-        dispatch(csms, events, control, inbox).await
+        dispatch(csms, saved, events, control, inbox).await
     }
 }
 
 async fn dispatch(
-    csms: &str,
+    mut csms: Csms,
+    saved: PathBuf,
     events: UnboundedSender<Event>,
     control: UnboundedSender<Control>,
     mut requests: UnboundedReceiver<Request>,
@@ -66,7 +71,7 @@ async fn dispatch(
                 commands::stop(stations).await;
                 return Ended::Shutdown;
             }
-            Ok(Command::Spawn(command)) => commands::spawn(csms, &command, &events, &mut stations),
+            Ok(Command::Spawn(command)) => commands::spawn(&csms, &command, &events, &mut stations),
             Ok(Command::Remove(command)) => commands::remove(&command, &mut stations, &control)
                 .await
                 .err()
@@ -78,6 +83,20 @@ async fn dispatch(
                     Vec::new()
                 }
                 Err(rejection) => vec![rejection],
+            },
+            Ok(Command::SetCsms(command)) => match command.station {
+                Some(station) => commands::set_station_csms(&station, command.url, &stations)
+                    .err()
+                    .into_iter()
+                    .collect(),
+                None => match saved::save(&saved, &command.url) {
+                    Ok(()) => {
+                        csms = command.url;
+                        let _ = control.send(Control::Greet(greeting(&csms)));
+                        Vec::new()
+                    }
+                    Err(err) => vec![Rejection::new(Some("set_csms"), None, err)],
+                },
             },
             Ok(Command::Routed(command)) => commands::route(command, &stations)
                 .err()

@@ -1,17 +1,19 @@
 use crate::clients::hub::{Client, Control};
+use crate::csms::address::Csms;
 use crate::shell::dispatch::{Ended, Request, Shell};
+use std::path::PathBuf;
 use std::process::ExitCode;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
-pub async fn run(shell: Shell, csms: &str) -> ExitCode {
+pub async fn run(shell: Shell, csms: Csms, saved: PathBuf) -> ExitCode {
     let (stdout, lines) = unbounded_channel();
     if shell.control.send(Control::Attach(stdout.clone())).is_err() {
         return ExitCode::FAILURE;
     }
     let writer = tokio::spawn(write(lines));
     tokio::spawn(read(shell.requests.clone(), stdout));
-    if let Ended::Shutdown = shell.run(csms).await {
+    if let Ended::Shutdown = shell.run(csms, saved).await {
         return ExitCode::SUCCESS;
     }
     match writer.await {

@@ -31,10 +31,20 @@ func (s *spawn) summary() string {
 		fact("model", strings.Join([]string{s.ocpp(), current, draw.Plural(connectors, "connector")}, " · ")),
 		fact("electrical", fmt.Sprintf("%s V × %s A on %s, %s",
 			or(s.supply().Volts, "230"), or(s.supply().Amps, "32"), draw.Plural(phases, "phase"), s.power())),
-		fact("connection", or(s.Csms, "the daemon's CSMS")+", "+connect),
+		fact("connection", s.connectsTo()+", "+connect),
 		"",
 		s.line(),
 	}, "\n")
+}
+
+func (s *spawn) connectsTo() string {
+	switch {
+	case s.Csms.isEmpty():
+		return "the daemon's CSMS"
+	case s.Csms.ws() == "":
+		return s.Csms.wss()
+	}
+	return s.Csms.ws() + " and " + s.Csms.secure()
 }
 
 func fact(label, value string) string {

@@ -45,11 +45,21 @@ func (m Model) screen(rows int) []string {
 }
 
 func (m Model) header() string {
-	left := " " + draw.Tag.Render(" ocppd ") + "  " + draw.Dim.Render(m.csms)
+	left := " " + draw.Tag.Render(" ocppd ") + "  " + m.address()
 	if !m.outdated() {
 		return left
 	}
 	return draw.Split(left, draw.Warn.Render("daemon "+m.daemon+" ≠ "+m.expected+" · Q restarts")+"  ", m.width)
+}
+
+func (m Model) address() string {
+	if m.csms == "" && m.wss == "" {
+		return draw.Warn.Render("no csms yet · S sets it")
+	}
+	if m.csms == "" || m.wss == "" {
+		return draw.Dim.Render(m.csms + m.wss)
+	}
+	return draw.Dim.Render(m.csms + " · " + m.wss)
 }
 
 func (m Model) body(l layout) []string {

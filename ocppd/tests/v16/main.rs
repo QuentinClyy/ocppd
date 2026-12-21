@@ -4,6 +4,7 @@ use futures_util::StreamExt;
 use harness::{SPAWN, bounded, first_error, launch, plugged, rejections, start};
 use serde_json::{Value, json};
 use std::time::Duration;
+use tokio::io::AsyncReadExt;
 use tokio::net::TcpListener;
 use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::Message;
@@ -72,14 +73,16 @@ async fn given_a_password_and_no_security_profile_when_connecting_then_basic_aut
 }
 
 #[tokio::test]
-async fn given_security_profile_2_when_spawned_with_a_ws_url_then_refused_without_connecting() {
-    let spawn = r#"{"command":"spawn","prefix":"CP","count":1,
-        "configuration":{"AuthorizationKey":"30313233343536373839616263646566","SecurityProfile":"2"}}"#;
+async fn given_security_profile_2_when_spawned_with_a_ws_url_then_it_dials_the_same_address_over_tls()
+ {
+    let spawn = r#"{"command":"spawn","prefix":"CP","count":1,"configuration":{"AuthorizationKey":"30313233343536373839616263646566","SecurityProfile":"2"}}"#;
+    let daemon = launch(spawn).await;
 
-    let (error, connected) = first_error("ws", spawn).await;
+    let (mut stream, _) = bounded(daemon.listener.accept()).await.unwrap();
+    let mut first = [0u8; 1];
+    bounded(stream.read_exact(&mut first)).await.unwrap();
 
-    assert!(error.contains("requires a wss:// url"), "{error}");
-    assert!(!connected, "no connection attempted");
+    assert_eq!(first[0], 0x16, "a TLS handshake record");
 }
 
 #[tokio::test]

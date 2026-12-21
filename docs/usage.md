@@ -1,12 +1,12 @@
 # Usage
 
 ```
-ocppd --csms <url> [--json] [--listen <addr>]...
+ocppd [--csms <url>]... [--json] [--listen <addr>]...
 ```
 
 | Option | Meaning |
 |---|---|
-| `--csms <url>` | The CSMS WebSocket url. A station connects to `<url>/<station id>`. Falls back to the `OCPPD_CSMS` environment variable. |
+| `--csms <url>` | The CSMS WebSocket url. A station connects to `<url>/<station id>`, and `{ocpp}` in the url becomes `1.6` or `2.0.1`. Give it twice for a `ws://` and a `wss://` url: security profiles 0 and 1 use the first, 2 and 3 the second. With only a `ws://` url, profiles 2 and 3 use the same address over `wss://`; with only a `wss://` url, every station uses it. Falls back to the `OCPPD_CSMS` environment variable, then to the url saved by `set_csms`. |
 | `--json` | Read and write JSON lines even in a terminal. |
 | `--listen <addr>` | Run as a daemon: serve the same JSON lines to clients on `unix:<path>` or `tcp:<host>:<port>`, and keep the stations running when they disconnect. Repeatable. A tcp listener needs `OCPPD_TOKEN`, which a client sends first as `{"command":"hello","token":"…"}`. `{"command":"shutdown"}`, SIGTERM or Ctrl+C stop it. See [Daemon](daemon.md). |
 | `-h`, `--help` | Print the help and exit. |
@@ -52,6 +52,7 @@ echo '{"command":"spawn","prefix":"CS","count":10,"ocpp":"2.0.1"}' >&3
 | `{"command":"backup_power","station":"CP1","backup":false}` | 1.6 only: whether the station has a backup power source, `true` by default. With it, `power_cut` stops the transactions and reports them before going down. Without it, the station goes down at once and stops them as `PowerLoss` after it boots again |
 | `{"command":"disconnect","station":"CP1"}` | take the station offline: its connection closes and it stays offline; transactions go on and their messages wait, as in a network outage |
 | `{"command":"connect","station":"CP1"}` | bring an offline station back: it connects at once |
+| `{"command":"set_csms","url":{"ws":"ws://localhost:8180/{ocpp}","wss":"wss://csms.example/{ocpp}"}}` | set the url new stations use, and save it in `$XDG_CONFIG_HOME/ocppd/csms.json` (else `~/.config/ocppd/csms.json`) for the next start; running stations keep theirs; `url` is a pair or one url, as with `--csms`; every client gets the `daemon` line again |
 | `{"command":"set_csms","station":"CP1","url":"ws://other:8180/ocpp"}` | point the station at another CSMS, as `csms` at spawn does; only while it is not connected (`disconnect` first); the next connection uses it |
 | `{"command":"fail_transfer","station":"CP1","stage":"download"}` | make the next firmware download fail; other stages are `signature`, `install` and `upload` (diagnostics or log) |
 | `{"command":"configure","station":"CP1","key":"HeartbeatInterval","value":"60"}` | change a setting while the station runs, with the same rules and effects as a change from the CSMS: a 1.6 key, or a 2.0.1 `Component.Variable`; the change shows as `configuration_changed` (1.6) or `variable_changed` (2.0.1); read-only settings only while the station is not connected ([Configuration](configuration.md#read-only-settings)) |

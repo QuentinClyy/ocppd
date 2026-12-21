@@ -20,7 +20,8 @@ type spawn struct {
 	AC   supply
 	DC   supply
 
-	Csms     string
+	Csms     address
+	daemon   address
 	IsOnline bool
 
 	IsWanted bool
@@ -28,8 +29,8 @@ type spawn struct {
 
 type supply struct{ Volts, Phases, Amps, Output string }
 
-func Spawn() *Form {
-	s := &spawn{IsNumbered: true, IsV16: true, IsAC: true, IsOnline: true, IsWanted: true, DC: supply{Phases: "3"}}
+func Spawn(ws, wss string) *Form {
+	s := &spawn{daemon: address{Ws: ws, Wss: wss}, IsNumbered: true, IsV16: true, IsAC: true, IsOnline: true, IsWanted: true, DC: supply{Phases: "3"}}
 	f := &Form{
 		title: "spawn",
 		steps: []step{s.naming(), s.numbered(), s.listing(), s.model(), s.ac(), s.dc(), s.connection(), s.confirm()},
@@ -108,11 +109,26 @@ func (s *spawn) dc() step {
 
 func (s *spawn) connection() step {
 	page := newStep("connection",
-		input("csms", "the daemon's own (--csms)", &s.Csms),
+		input("ws", "", &s.Csms.Ws).derived(s.wsHint, s).validated(checkWs),
+		input("wss", "", &s.Csms.Wss).derived(s.wssHint, s).validated(checkWss),
 		choice("connect", "at once", "stay offline", &s.IsOnline),
 	)
-	page.group.Title("Where do they connect?").Description(defaultsHint)
+	page.group.Title("Where do they connect?").Description("an empty field keeps what is shown in grey\n")
 	return page
+}
+
+func (s *spawn) wsHint() string {
+	if !s.Csms.isEmpty() {
+		return ""
+	}
+	return s.daemon.ws()
+}
+
+func (s *spawn) wssHint() string {
+	if s.Csms.isEmpty() {
+		return s.daemon.secure()
+	}
+	return s.Csms.secure()
 }
 
 func (s *spawn) confirm() step {
