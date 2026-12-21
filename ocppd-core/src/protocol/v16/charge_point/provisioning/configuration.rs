@@ -158,7 +158,7 @@ impl Configuration {
             ),
             (
                 "MeterValuesSampledDataMaxLength",
-                "7",
+                &measurand_count,
                 Access::ReadOnly(Shape::Integer),
             ),
             (METER_VALUE_SAMPLE_INTERVAL, "60", Access::Integer),

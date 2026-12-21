@@ -391,12 +391,23 @@ fn given_dc_station_when_created_then_soc_is_sampled_by_default() {
 }
 
 #[test]
+fn given_dc_station_when_sampled_data_max_length_read_then_every_supported_measurand_fits() {
+    let configuration = Configuration::new(1, Current::Dc).unwrap();
+
+    assert_eq!(
+        configuration.number("MeterValuesSampledDataMaxLength"),
+        Some(8)
+    );
+}
+
+#[test]
 fn given_booted_charge_point_when_max_length_keys_asked_then_read_only_and_sized_to_what_it_supports()
  {
     let mut csms = Csms::booted();
     let names = [
         "ConnectorPhaseRotationMaxLength",
         "MeterValuesAlignedDataMaxLength",
+        "MeterValuesSampledDataMaxLength",
         "StopTxnAlignedDataMaxLength",
         "StopTxnSampledDataMaxLength",
         "SupportedFeatureProfilesMaxLength",
@@ -423,6 +434,7 @@ fn given_booted_charge_point_when_max_length_keys_asked_then_read_only_and_sized
         [
             ("ConnectorPhaseRotationMaxLength", readonly.clone(), "2"),
             ("MeterValuesAlignedDataMaxLength", readonly.clone(), "7"),
+            ("MeterValuesSampledDataMaxLength", readonly.clone(), "7"),
             ("StopTxnAlignedDataMaxLength", readonly.clone(), "7"),
             ("StopTxnSampledDataMaxLength", readonly.clone(), "7"),
             ("SupportedFeatureProfilesMaxLength", readonly, "6"),
