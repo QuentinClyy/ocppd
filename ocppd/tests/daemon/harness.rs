@@ -1,6 +1,6 @@
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader, Lines};
@@ -39,15 +39,21 @@ pub fn socket_path(name: &str) -> PathBuf {
 }
 
 pub async fn daemon(name: &str, csms: &str) -> Daemon {
+    started(name, &["--csms", csms], Path::new("/nonexistent")).await
+}
+
+pub async fn unconfigured(name: &str, config: &Path) -> Daemon {
+    started(name, &[], config).await
+}
+
+async fn started(name: &str, csms: &[&str], config: &Path) -> Daemon {
     let socket = socket_path(name);
     let child = Command::new(env!("CARGO_BIN_EXE_ocppd"))
-        .args([
-            "--csms",
-            csms,
-            "--listen",
-            &format!("unix:{}", socket.display()),
-        ])
+        .args(csms)
+        .args(["--listen", &format!("unix:{}", socket.display())])
         .env_remove("OCPPD_TOKEN")
+        .env_remove("OCPPD_CSMS")
+        .env("XDG_CONFIG_HOME", config)
         .stdin(Stdio::null())
         .kill_on_drop(true)
         .spawn()

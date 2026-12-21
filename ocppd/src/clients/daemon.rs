@@ -1,4 +1,6 @@
+use crate::clients::hub::Control;
 use crate::clients::listen::{self, Address, Session};
+use crate::csms::address::Csms;
 use crate::shell::dispatch::{Request, SHUTDOWN, Shell};
 use serde_json::json;
 use std::path::PathBuf;
@@ -8,15 +10,17 @@ use tokio::sync::mpsc::unbounded_channel;
 
 pub async fn run(
     shell: Shell,
-    csms: &str,
+    csms: Csms,
+    saved: PathBuf,
     addresses: &[Address],
     token: Option<String>,
 ) -> ExitCode {
+    if shell.control.send(Control::Greet(greeting(&csms))).is_err() {
+        return ExitCode::FAILURE;
+    }
     let session = Session {
         requests: shell.requests.clone(),
         control: shell.control.clone(),
-        greeting: json!({"kind": "daemon", "csms": csms, "version": env!("CARGO_PKG_VERSION")})
-            .to_string(),
     };
     let mut sockets: Vec<PathBuf> = Vec::new();
     for address in addresses {
@@ -39,7 +43,7 @@ pub async fn run(
     }
     drop(session);
     let requests = shell.requests.clone();
-    let dispatching = shell.run(csms);
+    let dispatching = shell.run(csms, saved);
     tokio::pin!(dispatching);
     tokio::select! {
         _ = &mut dispatching => {}
@@ -53,6 +57,11 @@ pub async fn run(
     }
     remove(&sockets);
     ExitCode::SUCCESS
+}
+
+pub fn greeting(csms: &Csms) -> String {
+    json!({"kind": "daemon", "csms": csms.ws, "wss": csms.wss, "version": env!("CARGO_PKG_VERSION")})
+        .to_string()
 }
 
 async fn stopped() {

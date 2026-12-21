@@ -67,7 +67,7 @@ func sent(t *testing.T, f *Form, want string) {
 }
 
 func Test_given_the_spawn_form_when_skipped_to_confirm_and_entered_then_one_default_station(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "ctrl+s", "enter")
 
@@ -75,7 +75,7 @@ func Test_given_the_spawn_form_when_skipped_to_confirm_and_entered_then_one_defa
 }
 
 func Test_given_a_prefix_and_count_when_spawned_then_they_are_in_the_line(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "enter", "CS", "enter", "3", "enter", "secret", "ctrl+s", "enter")
 
@@ -83,7 +83,7 @@ func Test_given_a_prefix_and_count_when_spawned_then_they_are_in_the_line(t *tes
 }
 
 func Test_given_a_list_when_spawned_then_each_station_has_an_id_and_an_optional_password(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "l", "enter", "CP1 secret", "enter", "CP2", "ctrl+s", "enter")
 
@@ -91,7 +91,7 @@ func Test_given_a_list_when_spawned_then_each_station_has_an_id_and_an_optional_
 }
 
 func Test_given_a_list_when_enter_on_an_empty_line_then_the_model_is_asked(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "l", "enter", "CP1", "enter", "CP2", "enter")
 	list := shown(f)
@@ -103,7 +103,7 @@ func Test_given_a_list_when_enter_on_an_empty_line_then_the_model_is_asked(t *te
 }
 
 func Test_given_a_list_when_backspace_on_an_empty_line_then_the_last_station_is_edited(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "l", "enter", "CP1", "enter", "CP2 secret", "enter", "backspace", "s", "ctrl+s", "enter")
 
@@ -111,7 +111,7 @@ func Test_given_a_list_when_backspace_on_an_empty_line_then_the_last_station_is_
 }
 
 func Test_given_a_listed_id_when_entered_again_then_it_is_refused_and_stays_in_the_input(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "l", "enter", "CP1", "enter", "CP1", "enter")
 
@@ -122,7 +122,7 @@ func Test_given_a_listed_id_when_entered_again_then_it_is_refused_and_stays_in_t
 
 func Test_given_lines_pasted_in_the_list_when_spawned_then_each_is_a_station(t *testing.T) {
 	for _, newline := range []string{"\n", "\r", "\r\n"} {
-		f := opened(Spawn())
+		f := opened(Spawn("ws://daemon", ""))
 		typeIn(f, "l", "enter")
 
 		settle(f, f.Update(tea.PasteMsg{Content: strings.Join([]string{"CP1\tsecret", "", "CP2", ""}, newline)}))
@@ -133,7 +133,7 @@ func Test_given_lines_pasted_in_the_list_when_spawned_then_each_is_a_station(t *
 }
 
 func Test_given_a_pasted_line_already_listed_when_pasted_then_it_waits_in_the_input_and_the_others_are_added(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 	typeIn(f, "l", "enter", "CP1", "enter")
 
 	settle(f, f.Update(tea.PasteMsg{Content: "CP1\nCP2\n"}))
@@ -144,7 +144,7 @@ func Test_given_a_pasted_line_already_listed_when_pasted_then_it_waits_in_the_in
 }
 
 func Test_given_more_stations_than_rows_when_listed_then_the_newest_and_the_input_show(t *testing.T) {
-	f := Spawn()
+	f := Spawn("ws://daemon", "")
 	settle(f, f.Init(80, 16))
 	typeIn(f, "l", "enter")
 
@@ -160,18 +160,18 @@ func Test_given_more_stations_than_rows_when_listed_then_the_newest_and_the_inpu
 }
 
 func Test_given_every_step_answered_when_spawned_then_every_field_is_in_the_line(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "enter", "tab", "tab", "enter",
 		"l", "enter", "ACME", "enter", "WB22", "enter", "2", "enter", "enter",
 		"400", "enter", "3", "enter", "16", "enter",
-		"ws://csms/ocpp", "enter", "l", "enter", "enter")
+		"ws://csms/ocpp", "enter", "enter", "l", "enter", "enter")
 
 	sent(t, f, `{"command":"spawn","connect":false,"connectors":2,"count":1,"csms":"ws://csms/ocpp","max_current_a":16,"model":"WB22","ocpp":"2.0.1","phases":3,"prefix":"CP","vendor":"ACME","voltage_v":400}`)
 }
 
 func Test_given_phases_typed_for_ac_when_switched_to_dc_then_phases_are_left_out(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 	typeIn(f, "enter", "tab", "tab", "enter", "tab", "tab", "tab", "tab", "enter", "tab", "3")
 
 	typeIn(f, "esc", "l", "ctrl+s", "enter")
@@ -180,7 +180,7 @@ func Test_given_phases_typed_for_ac_when_switched_to_dc_then_phases_are_left_out
 }
 
 func Test_given_an_empty_list_when_skipped_then_the_form_stays_with_an_error(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "l", "ctrl+s")
 
@@ -190,7 +190,7 @@ func Test_given_an_empty_list_when_skipped_then_the_form_stays_with_an_error(t *
 }
 
 func Test_given_a_field_that_is_not_a_number_when_entered_then_the_error_names_it(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "enter", "tab", "tab", "enter", "tab", "tab", "tab", "tab", "enter", "high", "enter")
 
@@ -211,7 +211,7 @@ func Test_given_an_invalid_field_before_the_focused_one_when_skipped_then_typing
 }
 
 func Test_given_a_step_when_esc_and_back_then_what_was_typed_is_kept(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 	typeIn(f, "enter", "CS")
 
 	typeIn(f, "esc")
@@ -224,7 +224,7 @@ func Test_given_a_step_when_esc_and_back_then_what_was_typed_is_kept(t *testing.
 }
 
 func Test_given_a_refused_field_when_esc_then_the_step_stays_with_its_error(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 	typeIn(f, "enter", "tab", "ten", "enter")
 
 	typeIn(f, "esc")
@@ -253,7 +253,7 @@ func Test_given_a_narrow_terminal_when_a_form_is_drawn_then_values_go_under_thei
 }
 
 func Test_given_a_later_step_when_esc_twice_quickly_then_the_form_closes_without_a_line(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "ctrl+s", "esc", "esc")
 
@@ -261,7 +261,7 @@ func Test_given_a_later_step_when_esc_twice_quickly_then_the_form_closes_without
 }
 
 func Test_given_a_later_step_when_esc_twice_slowly_then_it_goes_back_two_steps(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "ctrl+s", "esc")
 	f.escaped = time.Now().Add(-time.Second)
@@ -273,7 +273,7 @@ func Test_given_a_later_step_when_esc_twice_slowly_then_it_goes_back_two_steps(t
 }
 
 func Test_given_a_later_step_when_the_terminal_joins_two_escs_then_the_form_closes(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "ctrl+s", "alt+esc")
 
@@ -281,7 +281,7 @@ func Test_given_a_later_step_when_the_terminal_joins_two_escs_then_the_form_clos
 }
 
 func Test_given_the_confirm_step_when_drawn_then_it_sums_up_the_stations_and_shows_the_line(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "enter", "tab", "10", "ctrl+s")
 
@@ -294,7 +294,7 @@ func Test_given_the_confirm_step_when_drawn_then_it_sums_up_the_stations_and_sho
 }
 
 func Test_given_cancel_chosen_when_entered_then_nothing_is_sent(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "ctrl+s", "l", "enter")
 
@@ -302,7 +302,7 @@ func Test_given_cancel_chosen_when_entered_then_nothing_is_sent(t *testing.T) {
 }
 
 func Test_given_the_electrical_step_when_a_field_changes_then_the_rating_follows(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 	typeIn(f, "enter", "tab", "tab", "enter", "tab", "tab", "tab", "tab", "enter")
 	before := shown(f)
 
@@ -368,7 +368,7 @@ func Test_given_a_short_terminal_when_the_last_field_is_focused_then_it_shows(t 
 }
 
 func Test_given_the_form_when_its_hints_are_drawn_then_previous_shows_only_from_the_second_field(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 	first := ansi.Strip(f.Hints())
 
 	typeIn(f, "enter")
@@ -379,7 +379,7 @@ func Test_given_the_form_when_its_hints_are_drawn_then_previous_shows_only_from_
 }
 
 func Test_given_80_columns_when_any_step_is_open_then_its_hints_fit(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	for !f.Closed() {
 		if hints := f.Hints(); ansi.StringWidth(hints) > 80 {
@@ -390,7 +390,7 @@ func Test_given_80_columns_when_any_step_is_open_then_its_hints_fit(t *testing.T
 }
 
 func Test_given_every_step_when_drawn_then_no_field_has_a_color_of_its_own(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 	typeIn(f, "enter", "tab", "2", "enter")
 
 	for !f.Closed() {
@@ -405,7 +405,7 @@ func Test_given_every_step_when_drawn_then_no_field_has_a_color_of_its_own(t *te
 }
 
 func Test_given_the_form_when_only_tab_is_pressed_then_it_stops_on_the_last_step(t *testing.T) {
-	f := opened(Spawn())
+	f := opened(Spawn("ws://daemon", ""))
 
 	for range 30 {
 		typeIn(f, "tab")

@@ -19,7 +19,7 @@
     "options": [
       {
         "name": "--csms",
-        "description": "CSMS WebSocket url; a station connects to <url>/<id>. Defaults to the OCPPD_CSMS environment variable.",
+        "description": "CSMS WebSocket url; a station connects to <url>/<id>, and {ocpp} in it becomes 1.6 or 2.0.1. Give it twice for a ws:// and a wss:// url. Defaults to the OCPPD_CSMS environment variable, then to the url saved by set_csms.",
         "required": false,
         "arguments": [
           {

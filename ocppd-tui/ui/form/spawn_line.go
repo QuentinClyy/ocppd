@@ -25,7 +25,12 @@ func (s *spawn) line() string {
 		fields["current"] = "dc"
 		fillNumber(fields, "max_output_a", s.DC.Output, 1)
 	}
-	fillText(fields, "csms", s.Csms)
+	switch {
+	case s.Csms.ws() != "" && s.Csms.wss() != "":
+		fields["csms"] = map[string]string{"ws": s.Csms.ws(), "wss": s.Csms.wss()}
+	case !s.Csms.isEmpty():
+		fields["csms"] = s.Csms.plain()
+	}
 	if !s.IsOnline {
 		fields["connect"] = false
 	}

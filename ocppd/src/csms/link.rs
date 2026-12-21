@@ -1,3 +1,4 @@
+use crate::csms::address::Csms;
 use crate::csms::basic_auth;
 use crate::csms::protocol::Protocol;
 use crate::csms::tls;
@@ -29,12 +30,14 @@ type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 pub enum Order {
     Intent(Intent),
     Describe(oneshot::Sender<String>),
+    SetCsms(Csms),
 }
 
 type Orders = Option<UnboundedReceiver<Order>>;
 
 struct Link {
     id: String,
+    csms: Csms,
     socket: Option<Socket>,
     failures: u32,
     reconnect_at: Instant,
@@ -43,18 +46,21 @@ struct Link {
 enum Wake {
     Input(Input),
     Describe(oneshot::Sender<String>),
+    SetCsms(Csms),
     Reconnect,
     Lost(String),
 }
 
 pub async fn run(
     mut protocol: Protocol,
+    csms: Csms,
     events: UnboundedSender<Event>,
     receiver: UnboundedReceiver<Order>,
     starts_online: bool,
 ) {
     let mut link = Link {
         id: protocol.station().id.clone(),
+        csms,
         socket: None,
         failures: 0,
         reconnect_at: Instant::now(),
@@ -70,18 +76,24 @@ pub async fn run(
     }
     let mut orders = Some(receiver);
     loop {
+        let mut changing = None;
         let dials = protocol.wants_connection();
         let mut input =
             match next_wake(&mut link, protocol.next_deadline(), dials, &mut orders).await {
                 Wake::Input(input) => input,
                 Wake::Describe(reply) => {
-                    let csms = target(&protocol, &link.id);
+                    let csms = target(&protocol, &link.csms, &link.id);
                     let _ = reply.send(protocol.description(&csms, now_ms()));
                     continue;
                 }
+                Wake::SetCsms(csms) => {
+                    let url = csms.url().to_owned();
+                    changing = Some(csms);
+                    Input::Intent(Intent::SetCsms { url })
+                }
                 Wake::Lost(reason) => link.lose(&reason, &protocol),
                 Wake::Reconnect => {
-                    let target = target(&protocol, &link.id);
+                    let target = target(&protocol, &link.csms, &link.id);
                     match connect(&target, &protocol).await {
                         Ok(socket) => {
                             link.socket = Some(socket);
@@ -99,6 +111,11 @@ pub async fn run(
         let held = !protocol.wants_connection();
         while let Some(reason) = execute(&mut protocol, input, &mut link.socket, &events).await {
             input = link.lose(&reason, &protocol);
+        }
+        if let Some(csms) = changing
+            && protocol.csms_url() == csms.url()
+        {
+            link.csms = csms;
         }
         if held && protocol.wants_connection() {
             link.failures = 0;
@@ -138,8 +155,12 @@ fn failure(err: &str) -> ConnectFailure {
     }
 }
 
-fn target(protocol: &Protocol, id: &str) -> String {
-    format!("{}/{id}", protocol.csms_url().trim_end_matches('/'))
+fn target(protocol: &Protocol, csms: &Csms, id: &str) -> String {
+    let url = csms.connects_to(&protocol.csms_url(), protocol.requires_tls());
+    format!(
+        "{}/{id}",
+        url.replace("{ocpp}", protocol.ocpp()).trim_end_matches('/')
+    )
 }
 
 fn backoff(id: &str, failures: u32, jitter: bool) -> Duration {
@@ -262,6 +283,7 @@ async fn next_wake(
             order = next_order(orders) => match order {
                 Some(Order::Intent(intent)) => return Wake::Input(Input::Intent(intent)),
                 Some(Order::Describe(reply)) => return Wake::Describe(reply),
+                Some(Order::SetCsms(csms)) => return Wake::SetCsms(csms),
                 None => *orders = None,
             },
         }

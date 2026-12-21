@@ -2,6 +2,7 @@ package ui
 
 import (
 	tea "charm.land/bubbletea/v2"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/command"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/form"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/motion"
@@ -43,7 +44,9 @@ func (m Model) key(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	case "q":
 		return m, tea.Quit
 	case "n":
-		return m.ask(form.Spawn())
+		return m.ask(form.Spawn(m.csms, m.wss))
+	case "S":
+		return m.ask(form.Csms(m.csms, m.wss))
 	case "Q":
 		return m.askShutdown()
 	case "tab", "shift+tab":
@@ -101,6 +104,9 @@ func (m Model) fleetKey(key string) (Model, tea.Cmd) {
 			return m.open(), nil
 		}
 		return m.sendLine(line), nil
+	}
+	if actions.IsShortcut(key) {
+		return m.openActions(at).actionKey(key)
 	}
 	return m.move(key), nil
 }

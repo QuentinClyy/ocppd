@@ -60,7 +60,7 @@ fn given_a_daemon_already_listening_when_ensured_then_nothing_is_started() {
 
     let ensured = ensure(
         &socket,
-        "ws://x",
+        None,
         Path::new("/does/not/exist"),
         &dir.join("log"),
     );

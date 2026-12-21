@@ -48,20 +48,16 @@ OpenSSL and needs its headers (`apt install libssl-dev pkg-config`).
 
 ## Quick start
 
-Point ocppd at a CSMS. Every station connects to `<url>/<station id>`:
+Run `ocppd`. The [terminal UI](docs/tui.md) opens:
 
-```
-ocppd --csms ws://localhost:8180/steve/websocket/CentralSystemService
-```
-
-The [terminal UI](docs/tui.md) opens:
-
-1. `n` opens the spawn form: `^s`, then `enter`, spawns `CP1`.
-2. `enter` opens the station, `j` selects its connector.
-3. `p` plugs an EV in, `a` asks for an id tag: type `TAG1`, then `enter`.
-4. The connector shows `Charging`, with its power and state of charge. `s`
+1. The first time, it asks for the CSMS address and saves it. Every station
+   connects to `<url>/<station id>`; `S` changes the address later.
+2. `n` opens the spawn form: `^s`, then `enter`, spawns `CP1`.
+3. `enter` opens the station, `j` selects its connector.
+4. `p` plugs an EV in, `a` asks for an id tag: type `TAG1`, then `enter`.
+5. The connector shows `Charging`, with its power and state of charge. `s`
    stops, `?` lists every key.
-5. `q` quits and leaves the stations running in a background
+6. `q` quits and leaves the stations running in a background
    [daemon](docs/daemon.md); `ocppd` again comes back to them, `Q` stops them.
 
 ## Docker

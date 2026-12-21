@@ -90,11 +90,15 @@ impl Protocol {
         }
     }
 
-    pub fn description(&mut self, csms: &str, now: u64) -> String {
-        let ocpp = match self {
+    pub fn ocpp(&self) -> &'static str {
+        match self {
             Protocol::V16(_) => "1.6",
             Protocol::V201(_) => "2.0.1",
-        };
+        }
+    }
+
+    pub fn description(&mut self, csms: &str, now: u64) -> String {
+        let ocpp = self.ocpp();
         let configuration = self.settings(now);
         let station = self.station();
         json!({

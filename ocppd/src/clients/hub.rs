@@ -7,20 +7,27 @@ pub type Client = UnboundedSender<String>;
 
 pub enum Control {
     Attach(Client),
+    Greet(String),
     Forget(String, oneshot::Sender<()>),
 }
 
 pub async fn run(mut events: UnboundedReceiver<Event>, mut control: UnboundedReceiver<Control>) {
     let mut snapshot = Snapshot::default();
     let mut clients: Vec<Client> = Vec::new();
+    let mut greeting: Option<String> = None;
     loop {
         tokio::select! {
             Some(event) = events.recv() => publish(&mut snapshot, &mut clients, &event),
             Some(message) = control.recv() => match message {
                 Control::Attach(client) => {
-                    if snapshot.lines().into_iter().all(|line| client.send(line).is_ok()) {
+                    let mut lines = greeting.iter().cloned().chain(snapshot.lines());
+                    if lines.all(|line| client.send(line).is_ok()) {
                         clients.push(client);
                     }
+                }
+                Control::Greet(line) => {
+                    clients.retain(|client| client.send(line.clone()).is_ok());
+                    greeting = Some(line);
                 }
                 Control::Forget(station, done) => {
                     while let Ok(event) = events.try_recv() {

@@ -22,14 +22,14 @@ Use one of the two forms:
 
 The serial number is the station id. A password is sent from security
 profile 1 up, and is never echoed. A station given a password and no
-security profile gets profile 1 on `ws://` and 2 on `wss://`.
+security profile gets profile 1 when it has a `ws://` url, else 2.
 
 ## Station model
 
 | Field | Default | Meaning |
 |---|---|---|
 | `ocpp` | `"1.6"` | `"1.6"` or `"2.0.1"` |
-| `csms` | `--csms` | another CSMS url for these stations, so one process can run a mixed fleet |
+| `csms` | the daemon's | another CSMS url for these stations, so one process can run a mixed fleet: one url or `{"ws":"…","wss":"…"}`, as with [`--csms`](usage.md) |
 | `vendor`, `model`, `firmware_version` | `"ocppd"`, `"sim"`, the ocppd version | reported at boot |
 | `voltage_v`, `max_current_a`, `phases` | `230`, `32`, `1` (`3` for `dc`) | the electrical rating on the grid side, `voltage_v` line to neutral: power is `voltage_v × max_current_a × phases`; `phases` is 1 to 3, and 3 for `dc` |
 | `max_output_a` | `500` | a `dc` station's maximum output current |

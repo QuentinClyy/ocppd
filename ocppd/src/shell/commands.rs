@@ -1,4 +1,5 @@
 use crate::clients::hub::Control;
+use crate::csms::address::Csms;
 use crate::csms::link::{self, Order};
 use crate::csms::protocol::{Protocol, Version};
 use crate::shell::identity::Identities;
@@ -29,7 +30,7 @@ pub struct Spawn {
     configuration: BTreeMap<String, String>,
     #[serde(default)]
     ocpp: Version,
-    csms: Option<String>,
+    csms: Option<Csms>,
     #[serde(flatten)]
     model: Model,
 }
@@ -66,6 +67,12 @@ pub struct Remove {
 }
 
 #[derive(Deserialize)]
+pub struct SetCsms {
+    pub station: Option<String>,
+    pub url: Csms,
+}
+
+#[derive(Deserialize)]
 pub struct Describe {
     pub station: String,
 }
@@ -75,6 +82,7 @@ pub enum Command {
     Spawn(Spawn),
     Remove(Remove),
     Describe(Describe),
+    SetCsms(SetCsms),
     Routed(Routed),
 }
 
@@ -95,6 +103,7 @@ pub fn parse(line: &str) -> Result<Command, Rejection> {
         Some("spawn") => serde_json::from_value(value).map(Command::Spawn),
         Some("remove") => serde_json::from_value(value).map(Command::Remove),
         Some("describe") => serde_json::from_value(value).map(Command::Describe),
+        Some("set_csms") => serde_json::from_value(value).map(Command::SetCsms),
         _ => serde_json::from_value(value).map(|routed: Routed| {
             Command::Routed(Routed {
                 name: name.clone().unwrap_or_default(),
@@ -135,6 +144,16 @@ pub fn route(command: Routed, stations: &Stations) -> Result<(), Rejection> {
         .map_err(|_| reject("station stopped"))
 }
 
+pub fn set_station_csms(station: &str, csms: Csms, stations: &Stations) -> Result<(), Rejection> {
+    let reject = |reason| Rejection::new(Some("set_csms"), Some(station), reason);
+    let Some(Running { orders, .. }) = stations.get(station) else {
+        return Err(reject("unknown station"));
+    };
+    orders
+        .send(Order::SetCsms(csms))
+        .map_err(|_| reject("station stopped"))
+}
+
 pub fn describe(
     command: &Describe,
     stations: &Stations,
@@ -151,7 +170,7 @@ pub fn describe(
 }
 
 pub fn spawn(
-    csms: &str,
+    csms: &Csms,
     command: &Spawn,
     events: &UnboundedSender<Event>,
     stations: &mut Stations,
@@ -160,6 +179,11 @@ pub fn spawn(
         Ok(identities) => identities,
         Err(err) => return vec![Rejection::new(Some("spawn"), None, err)],
     };
+    let csms = command.csms.as_ref().unwrap_or(csms);
+    if csms.is_empty() {
+        let reason = "no csms address yet: set one with S in ocppd-tui, --csms or set_csms";
+        return vec![Rejection::new(Some("spawn"), None, reason)];
+    }
     let mut rejections = Vec::new();
     for identity in identities {
         let id = identity.id;
@@ -168,11 +192,6 @@ pub fn spawn(
             rejections.push(reject("already exists".into()));
             continue;
         }
-        let base = command
-            .csms
-            .as_deref()
-            .unwrap_or(csms)
-            .trim_end_matches('/');
         let station = match command.model.station(&id, command.jitter) {
             Ok(station) => station,
             Err(err) => {
@@ -200,15 +219,25 @@ pub fn spawn(
                     continue;
                 }
                 if password.is_some() && !command.configuration.contains_key(profile_key) {
-                    let profile = if base.starts_with("wss://") { "2" } else { "1" };
+                    let profile = if csms.url().starts_with("wss://") {
+                        "2"
+                    } else {
+                        "1"
+                    };
                     protocol.configure(profile_key, profile);
                 }
-                if !protocol.set_csms_url(base) {
+                if !protocol.set_csms_url(csms.url()) {
                     rejections.push(reject("csms url too long".into()));
                     continue;
                 }
                 let (orders, receiver) = unbounded_channel();
-                let link = link::run(protocol, events.clone(), receiver, command.connect);
+                let link = link::run(
+                    protocol,
+                    csms.clone(),
+                    events.clone(),
+                    receiver,
+                    command.connect,
+                );
                 let task = tokio::spawn(link);
                 stations.insert(id, Running { orders, task });
             }

@@ -70,6 +70,10 @@ func SetCsms(station, url string) string {
 	return Encode(map[string]any{"command": "set_csms", "station": station, "url": url})
 }
 
+func SetDaemonCsms(ws, wss string) string {
+	return Encode(map[string]any{"command": "set_csms", "url": map[string]string{"ws": ws, "wss": wss}})
+}
+
 func PlugIn(at Target, ev map[string]any) string {
 	fields := map[string]any{"command": "plug_in", "station": at.Station, "connector": at.Connector}
 	if len(ev) > 0 {
