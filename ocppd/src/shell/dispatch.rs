@@ -67,13 +67,11 @@ async fn dispatch(
                 return Ended::Shutdown;
             }
             Ok(Command::Spawn(command)) => commands::spawn(csms, &command, &events, &mut stations),
-            Ok(Command::Remove(command)) => match commands::remove(&command, &mut stations) {
-                Ok(()) => {
-                    let _ = control.send(Control::Forget(command.station));
-                    Vec::new()
-                }
-                Err(rejection) => vec![rejection],
-            },
+            Ok(Command::Remove(command)) => commands::remove(&command, &mut stations, &control)
+                .await
+                .err()
+                .into_iter()
+                .collect(),
             Ok(Command::Describe(command)) => match commands::describe(&command, &stations) {
                 Ok(answer) => {
                     tokio::spawn(forward(answer, client.clone(), command.station));
