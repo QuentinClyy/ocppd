@@ -237,6 +237,52 @@ fn given_power_cut_while_charging_when_power_returns_then_finishing_reported_bef
     );
 }
 
+fn actions(csms: &Csms) -> Vec<String> {
+    csms.sent.iter().map(|(action, _)| action.clone()).collect()
+}
+
+#[test]
+fn given_no_backup_power_when_power_cut_then_down_at_once_without_stopping_the_transaction_per_tc_032_2()
+ {
+    let mut csms = Csms::charging(0, EvSpec::default());
+    csms.intent(MINUTE, Intent::BackupPower { backup: false });
+
+    csms.intent(MINUTE, Intent::PowerCut);
+
+    assert!(csms.closed, "down without waiting to be answered");
+    assert!(csms.sent("StopTransaction").is_empty());
+}
+
+#[test]
+fn given_no_backup_power_when_power_returns_then_the_transaction_stops_as_power_loss_after_the_boot_per_tc_032_2()
+ {
+    let mut csms = Csms::charging(0, EvSpec::default());
+    csms.intent(MINUTE, Intent::BackupPower { backup: false });
+    csms.intent(MINUTE, Intent::PowerCut);
+
+    power_returns(&mut csms, MINUTE);
+
+    let order = actions(&csms);
+    let boot = order.iter().position(|action| action == "BootNotification");
+    let stop = order.iter().position(|action| action == "StopTransaction");
+    assert!(
+        boot < stop && stop.is_some(),
+        "stopped after the boot: {order:?}"
+    );
+    assert_eq!(csms.sent("StopTransaction")[0]["reason"], "PowerLoss");
+}
+
+#[test]
+fn given_backup_power_back_when_power_cut_then_stopped_before_going_down_per_tc_032_1() {
+    let mut csms = Csms::charging(0, EvSpec::default());
+    csms.intent(MINUTE, Intent::BackupPower { backup: false });
+    csms.intent(MINUTE, Intent::BackupPower { backup: true });
+
+    csms.intent(MINUTE, Intent::PowerCut);
+
+    assert_eq!(csms.sent("StopTransaction")[0]["reason"], "PowerLoss");
+}
+
 #[test]
 fn given_inoperative_station_cut_from_power_when_power_returns_then_still_unavailable_per_tc_034() {
     let mut csms = Csms::booted();

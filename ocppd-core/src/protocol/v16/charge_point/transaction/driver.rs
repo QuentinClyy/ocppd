@@ -31,6 +31,9 @@ impl ChargePoint {
         if let Intent::Configure { key, value } = &intent {
             return self.configure_locally(out, now, key, value);
         }
+        if let Intent::BackupPower { backup } = intent {
+            return self.backup_power = backup;
+        }
         match intent {
             Intent::Fault { connector: 0 } => return self.station_faulted = true,
             Intent::ClearFault { connector: 0 } => return self.station_faulted = false,
@@ -54,7 +57,8 @@ impl ChargePoint {
             | Intent::SetCsms { .. }
             | Intent::Shutdown
             | Intent::FailTransfer { .. }
-            | Intent::Configure { .. } => {}
+            | Intent::Configure { .. }
+            | Intent::BackupPower { .. } => {}
         }
     }
 

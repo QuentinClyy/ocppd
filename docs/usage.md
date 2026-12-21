@@ -49,6 +49,7 @@ echo '{"command":"spawn","prefix":"CS","count":10,"ocpp":"2.0.1"}' >&3
 | `{"command":"lock_failure","station":"CP1","connector":1}` | the cable lock breaks: unlocking fails and plugging in faults the connector |
 | `{"command":"clear_fault","station":"CP1","connector":1}` | clear the fault and repair the lock; `"connector":0` clears the station fault |
 | `{"command":"power_cut","station":"CP1"}` | the power fails: transactions stop, the station goes down and boots again with its state |
+| `{"command":"backup_power","station":"CP1","backup":false}` | 1.6 only: whether the station has a backup power source, `true` by default. With it, `power_cut` stops the transactions and reports them before going down. Without it, the station goes down at once and stops them as `PowerLoss` after it boots again |
 | `{"command":"disconnect","station":"CP1"}` | take the station offline: its connection closes and it stays offline; transactions go on and their messages wait, as in a network outage |
 | `{"command":"connect","station":"CP1"}` | bring an offline station back: it connects at once |
 | `{"command":"set_csms","station":"CP1","url":"ws://other:8180/ocpp"}` | point the station at another CSMS, as `csms` at spawn does; only while it is not connected (`disconnect` first); the next connection uses it |
