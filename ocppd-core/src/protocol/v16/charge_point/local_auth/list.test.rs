@@ -81,6 +81,29 @@ fn given_no_list_when_its_version_asked_then_0() {
 }
 
 #[test]
+fn given_disabled_list_when_its_version_asked_then_minus_1_per_tc_042_1() {
+    let mut csms = listed_v3();
+    assert_eq!(
+        csms.configure(0, "LocalAuthListEnabled", "false"),
+        "Accepted"
+    );
+
+    let version = version(&mut csms);
+
+    assert_eq!(version, -1);
+}
+
+#[test]
+fn given_empty_full_list_when_its_version_asked_then_0_per_tc_042_2() {
+    let mut csms = Csms::booted();
+    send(&mut csms, 1, "Full", json!([]));
+
+    let version = version(&mut csms);
+
+    assert_eq!(version, 0);
+}
+
+#[test]
 fn given_booted_charge_point_when_full_list_sent_then_accepted_with_its_entries() {
     let mut csms = Csms::booted();
     let list = json!([accepted("TAG1"), accepted("TAG2")]);
