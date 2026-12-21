@@ -32,6 +32,9 @@ impl ChargingStation {
         if let Intent::Configure { key, value } = &intent {
             return self.configure_locally(out, now, key, value);
         }
+        if let Intent::BackupPower { .. } = intent {
+            return self.reject(out, now, None, "backup power is for 1.6 stations");
+        }
         let evse = intent.connector();
         let index = evse
             .and_then(|evse| evse.checked_sub(1))
@@ -92,7 +95,8 @@ impl ChargingStation {
             | Intent::SetCsms { .. }
             | Intent::Shutdown
             | Intent::FailTransfer { .. }
-            | Intent::Configure { .. } => {}
+            | Intent::Configure { .. }
+            | Intent::BackupPower { .. } => {}
         }
     }
 }
