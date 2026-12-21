@@ -3,6 +3,7 @@ package ui
 import (
 	"slices"
 
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 )
 
@@ -46,5 +47,12 @@ var globalBindings = []draw.Binding{
 }
 
 func bindingsFor(p pane) []draw.Binding {
-	return append(slices.Clone(paneBindings[p]), globalBindings...)
+	return append(shownBindings(p), globalBindings...)
+}
+
+func shownBindings(p pane) []draw.Binding {
+	if p == fleetPane {
+		return append(slices.Clone(paneBindings[p]), actions.Shortcuts...)
+	}
+	return paneBindings[p]
 }

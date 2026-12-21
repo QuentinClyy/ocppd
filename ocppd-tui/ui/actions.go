@@ -26,16 +26,20 @@ func (m Model) station(id string) (fleet.Station, bool) {
 }
 
 func (m Model) updateActions(msg tea.Msg) (Model, tea.Cmd) {
-	key, ok := msg.(tea.KeyPressMsg)
+	pressed, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return m, nil
 	}
-	if key.String() == "esc" || key.String() == "q" {
+	return m.actionKey(pressed.String())
+}
+
+func (m Model) actionKey(key string) (Model, tea.Cmd) {
+	if key == "esc" || key == "q" {
 		m.actions = nil
 		return m, nil
 	}
 	s, _ := m.station(m.actions.At.Station)
-	menu, action, isPicked := m.actions.Key(key.String(), s)
+	menu, action, isPicked := m.actions.Key(key, s)
 	m.actions = &menu
 	if !isPicked {
 		return m, nil

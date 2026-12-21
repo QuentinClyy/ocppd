@@ -34,6 +34,9 @@ func (m Model) updateDetails(msg tea.Msg) (Model, tea.Cmd) {
 	for _, line := range r.Send {
 		m = m.sendLine(line)
 	}
+	if r.Actions != nil && r.Run != "" {
+		return m.openActions(*r.Actions).actionKey(r.Run)
+	}
 	if r.Actions != nil {
 		return m.openActions(*r.Actions), nil
 	}

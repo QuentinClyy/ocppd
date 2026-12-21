@@ -164,3 +164,81 @@ func Test_given_a_faulted_station_when_rendered_then_its_row_and_the_totals_say_
 		t.Fatalf("got\n%s", text)
 	}
 }
+
+func Test_given_the_fleet_when_an_action_letter_is_pressed_then_it_runs_without_x(t *testing.T) {
+	want := map[string]string{
+		"f": `{"command":"fault","connector":2,"station":"CP1"}`,
+		"c": `{"command":"clear_fault","connector":2,"station":"CP1"}`,
+		"o": `{"command":"disconnect","station":"CP1"}`,
+		"F": `{"command":"fault","connector":0,"station":"CP1"}`,
+		"C": `{"command":"clear_fault","connector":0,"station":"CP1"}`,
+	}
+
+	for key, line := range want {
+		m, sent := recording()
+
+		m = press(m, "j", "j", key)
+
+		if len(*sent) != 1 || (*sent)[0] != line || m.actions != nil || !strings.Contains(m.bar(), "sent to CP1") {
+			t.Fatalf("%s: sent %v, bar %q", key, *sent, m.bar())
+		}
+	}
+}
+
+func Test_given_the_fleet_when_l_then_no_lock_breaks(t *testing.T) {
+	m, sent := recording()
+
+	press(m, "j", "j", "l")
+
+	if len(*sent) != 0 {
+		t.Fatalf("got %v", *sent)
+	}
+}
+
+func Test_given_a_station_with_two_connectors_when_f_then_the_actions_say_to_pick_one_and_nothing_is_sent(t *testing.T) {
+	m, sent := recording()
+
+	m = press(sized(m, 100, 40), "f")
+
+	if text := strings.Join(screen(m, 100, 40), "\n"); len(*sent) != 0 || !strings.Contains(text, "open the station and pick a connector") {
+		t.Fatalf("sent %v in\n%s", *sent, text)
+	}
+}
+
+func Test_given_a_station_screen_when_c_then_its_connector_fault_clears_and_the_screen_stays(t *testing.T) {
+	m, sent := recording()
+	m = press(m, "j", "j", "space")
+	*sent = nil
+
+	m = press(m, "c")
+
+	if len(*sent) != 1 || (*sent)[0] != `{"command":"clear_fault","connector":2,"station":"CP1"}` || m.details == nil {
+		t.Fatalf("got %v", *sent)
+	}
+}
+
+func Test_given_the_fleet_or_a_station_when_t_then_the_question_opens(t *testing.T) {
+	for _, path := range [][]string{{"t"}, {"space", "t"}} {
+		m, _ := recording()
+
+		m = press(sized(m, 100, 40), path...)
+
+		if text := strings.Join(screen(m, 100, 40), "\n"); !strings.Contains(text, "Which stage should fail next?") {
+			t.Fatalf("%v:\n%s", path, text)
+		}
+	}
+}
+
+func Test_given_the_keys_then_the_action_letters_are_listed_but_not_in_the_bar(t *testing.T) {
+	for _, path := range [][]string{{"?"}, {"space", "?"}} {
+		m, _ := recording()
+
+		m = press(sized(m, 100, 40), path...)
+
+		text := strings.Join(screen(m, 100, 40), "\n")
+		bar := press(m, "esc").bar()
+		if !strings.Contains(text, "take offline / bring online") || strings.Contains(bar, "offline") {
+			t.Fatalf("%v:\n%s\nbar %q", path, text, bar)
+		}
+	}
+}

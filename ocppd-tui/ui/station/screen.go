@@ -3,6 +3,7 @@ package station
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/fleet"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/command"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/form"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/motion"
@@ -26,6 +27,7 @@ type Result struct {
 	Send    []string
 	Form    *form.Form
 	Actions *command.Target
+	Run     string
 	Cmd     tea.Cmd
 }
 
@@ -90,6 +92,9 @@ func (p Screen) detailsKey(key string, s fleet.Station, rows int) Result {
 			return Result{Screen: &p, Form: form.Plug(at)}
 		}
 	default:
+		if actions.IsShortcut(key) {
+			return Result{Screen: &p, Actions: &at, Run: key}
+		}
 		if line, ok := command.Driver(key, at); ok {
 			return Result{Screen: &p, Send: []string{line}}
 		}

@@ -1,6 +1,11 @@
 package station
 
-import "github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
+import (
+	"slices"
+
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
+)
 
 var detailsBindings = []draw.Binding{
 	{Group: "connectors", Keys: "j k", Help: "next / previous connector, or ↑↓", Bar: "connector"},
@@ -30,7 +35,7 @@ func (p Screen) Bindings() []draw.Binding {
 	if p.tab == configTab {
 		return configBindings
 	}
-	return detailsBindings
+	return append(slices.Clone(detailsBindings), actions.Shortcuts...)
 }
 
 func (p Screen) KeyBar(width int) string {

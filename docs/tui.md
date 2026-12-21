@@ -18,7 +18,8 @@ terminal's own.
   its configuration. Grey keys are
   [read-only](configuration.md#read-only-settings) while the station is up.
 - **x** opens the actions: faults, offline, power cut, backup power and failed
-  transfers. Press the letter of one to run it.
+  transfers. Press the letter of one to run it. Most letters also work without
+  **x**; **?** lists them.
 - **q** quits and leaves the stations running. **Q** stops them and the daemon.
 
 ## Spawning stations
