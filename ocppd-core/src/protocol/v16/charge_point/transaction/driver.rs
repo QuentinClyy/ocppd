@@ -104,6 +104,10 @@ impl ChargePoint {
             }
         };
         let connector = Some(index as u32 + 1);
+        let started_with = |transaction: &Transaction| matches!(transaction, Transaction::Active { id_tag: started, .. } if *started == id_tag);
+        if started_with(&self.transactions[index]) {
+            return self.stop(out, now, index, Reason::Local);
+        }
         if self.transactions[index] != Transaction::Idle {
             return self.reject(out, now, connector, "transaction in progress");
         }
