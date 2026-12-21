@@ -5,23 +5,30 @@ import (
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/motion"
 )
 
-const helpWidth = 58
+const helpHead = 2
 
-func (m Model) helpBindings() []draw.Binding {
-	switch {
-	case m.form != nil:
-		return m.form.Bindings()
-	case m.details != nil:
-		return m.details.Bindings()
+func (m Model) helpLines() []string {
+	if m.details != nil {
+		return draw.HelpLines(m.details.Bindings(), nil, m.width)
 	}
-	return bindingsFor(m.focus)
+	return draw.HelpLines(paneBindings[m.focus], globalBindings, m.width)
+}
+
+func (m Model) helpScreen(rows int) []string {
+	subject := "stations pane"
+	switch {
+	case m.details != nil:
+		subject = m.details.ID()
+	case m.focus == logPane:
+		subject = "log pane"
+	}
+	header := []string{" " + draw.Tag.Render(" keys ") + "  " + draw.Dim.Render(subject), ""}
+	return append(header, draw.Window(m.helpLines(), m.helpTop, max(rows-helpHead, 0))...)
 }
 
 func (m Model) helpKey(key string) Model {
-	pending, count, key := motion.Feed(m.pending, key, "g")
-	m.pending = pending
-	last := max(len(draw.HelpLines(m.helpBindings()))-m.modalRows(), 0)
-	if top, ok := motion.Move(key, count, m.helpTop, last); ok {
+	rows := m.height - footerRows - helpHead
+	if top, ok := motion.Move(key, m.helpTop, len(m.helpLines())-rows, rows); ok {
 		m.helpTop = top
 		return m
 	}
@@ -30,16 +37,4 @@ func (m Model) helpKey(key string) Model {
 		m.help, m.helpTop = false, 0
 	}
 	return m
-}
-
-func (m Model) opensPopupHelp(key string) bool {
-	if key != "?" {
-		return false
-	}
-	return m.form != nil && !m.form.Typing() || m.details != nil && !m.details.Typing()
-}
-
-func visualBar(width int, showcmd string) string {
-	bar := " " + draw.Bold.Render("-- VISUAL LINE --") + "  " + draw.Accent.Render("y") + " yank  " + draw.Accent.Render("esc") + " cancel"
-	return draw.WithShowcmd(bar, width, showcmd)
 }

@@ -2,6 +2,8 @@ package ui
 
 import tea "charm.land/bubbletea/v2"
 
+const wheelStep = 3
+
 func (m Model) wheel(msg tea.MouseWheelMsg) Model {
 	var older int
 	switch msg.Button {
@@ -26,7 +28,7 @@ func (m Model) press(msg tea.MouseClickMsg) Model {
 	if msg.Button != tea.MouseLeft {
 		return m
 	}
-	m.yanked = 0
+	m.copied = 0
 	at := point{msg.X, msg.Y}
 	l := m.layout()
 	switch a, ok := l.at(msg.X, msg.Y); {
@@ -67,7 +69,7 @@ func (m Model) lift() (Model, tea.Cmd) {
 	if text == "" {
 		return m, nil
 	}
-	m.yanked = end.y - start.y + 1
+	m.copied = end.y - start.y + 1
 	return m, tea.SetClipboard(text)
 }
 
@@ -78,14 +80,15 @@ func (m Model) click(at point) Model {
 		return m
 	}
 	m.focus = a.pane
+	index := at.y - a.y - headRows(a.pane)
 	if a.pane == fleetPane {
-		return m.clickRow(at.y - a.y - 1)
+		return m.clickRow(index)
 	}
-	return m.clickLog(at.y - a.y - 1)
+	return m.clickLog(index)
 }
 
 func (m Model) clickLog(index int) Model {
-	total := len(m.logLines())
+	total := len(m.shownLog())
 	clicked := max(total-m.paneRows(logPane)-m.clampLog(m.logOffset), 0) + index
 	if index < 0 || clicked >= total {
 		return m
@@ -100,7 +103,7 @@ func (m Model) clickRow(index int) Model {
 	case index < 0 || clicked >= total:
 		return m
 	case clicked == min(m.cursor, total-1):
-		return m.move("enter", 0)
+		return m.move("enter")
 	}
 	m.cursor = clicked
 	return m

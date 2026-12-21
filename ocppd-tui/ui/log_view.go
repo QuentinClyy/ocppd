@@ -1,51 +1,45 @@
 package ui
 
 import (
-	"charm.land/lipgloss/v2"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 )
 
 func (m Model) logPane(a area) []string {
-	height := max(a.height-1, 0)
-	logs := m.logLines()
-	offset := m.clampLog(m.logOffset)
-	top := max(len(logs)-height-offset, 0)
-	shown := draw.TailLines(logs, height, offset)
-	for index, line := range shown {
-		if style, ok := m.logStyle(len(logs) - 1 - top - index); ok {
-			shown[index] = style.Render(draw.Pad(line, a.width-1))
+	margin := draw.Span{Text: "  "}
+	if a.x > 0 {
+		margin.Text = " "
+	}
+	log := m.shownLog()
+	content := make([]string, m.paneRows(logPane))
+	top := max(len(log)-len(content)-m.clampLog(m.logOffset), 0)
+	newest, oldest := m.selection()
+	for index, e := range draw.Window(log, top, len(content)) {
+		spans := append([]draw.Span{margin}, e.spans()...)
+		age := len(log) - 1 - top - index
+		if m.focus == logPane && age >= newest && age <= oldest {
+			content[index] = draw.SelectedRow(spans, a.width-1)
+		} else {
+			content[index] = draw.Row(spans)
 		}
 	}
-	content := draw.Scrollbar(draw.Fill(shown, height), a.width, len(logs), top, " ")
-	return append([]string{m.logTitle()}, content...)
+	return append([]string{margin.Text + m.logTabs(), ""}, draw.Scrollbar(content, a.width, len(log), top, " ")...)
 }
 
-func (m Model) logStyle(line int) (lipgloss.Style, bool) {
-	newest, oldest := m.selection()
-	switch {
-	case m.focus != logPane && line == m.logCursor:
-		return draw.Idle, true
-	case m.focus != logPane:
-		return draw.Plain, false
-	case m.visual && line == m.logCursor:
-		return draw.Chosen, true
-	case line >= newest && line <= oldest:
-		return draw.Selected, true
+func (m Model) logTabs() string {
+	picked := draw.Tint.Bold(true)
+	if m.focus == logPane {
+		picked = draw.Tag
 	}
-	return draw.Plain, false
-}
-
-func (m Model) logTitle() string {
-	station := m.logStation()
-	if station == "" {
-		station = "all stations"
+	all, one := picked, draw.Dim
+	if m.logStation() != "" {
+		all, one = draw.Dim, picked
 	}
-	filter := ""
-	if text := m.filters[logPane].String(); text != "" {
-		filter = draw.Dim.Render(" · /" + text)
+	tabs := all.Render(" all stations ")
+	if r, ok := m.selected(); ok {
+		tabs += " " + one.Render(" "+m.fleet.Stations[r.station].ID+" ")
 	}
-	if m.focus != logPane {
-		return draw.Dim.Render(" LOGS · "+station) + filter
+	if filter := m.filters[logPane].Value(); filter != "" {
+		tabs += "  " + draw.Accent.Render("/"+filter)
 	}
-	return " LOGS · " + draw.Bold.Render(station) + filter
+	return tabs
 }

@@ -1,0 +1,63 @@
+package ui
+
+import (
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
+)
+
+const (
+	fleetMargin = 3
+	minName     = 14
+	maxName     = 24
+	gaugeCells  = 10
+	txDigits    = 5
+)
+
+type columns struct {
+	name     int
+	hasGauge bool
+}
+
+const (
+	ocppWidth   = 8
+	linkWidth   = 7
+	bootWidth   = 11
+	statusWidth = 13
+	kwWidth     = 6
+	gapWidth    = 2
+	socWidth    = 8
+	txWidth     = 6
+)
+
+func (c columns) width() int {
+	total := c.name + ocppWidth + linkWidth + bootWidth + statusWidth + kwWidth + gapWidth + socWidth + txWidth
+	if c.hasGauge {
+		total += gaugeCells
+	}
+	return total
+}
+
+func (c columns) soc() int {
+	if c.hasGauge {
+		return gaugeCells + socWidth
+	}
+	return socWidth
+}
+
+func (c columns) header() string {
+	return draw.Pad("STATION", c.name) + draw.Pad("OCPP", ocppWidth) + draw.Pad("LINK", linkWidth) + draw.Pad("BOOT", bootWidth) +
+		draw.Pad("STATUS", statusWidth) + draw.PadLeft("kW", kwWidth) + draw.Pad("", gapWidth) + draw.Pad("SOC", c.soc()) + draw.Pad("TX", txWidth)
+}
+
+func (m Model) fleetColumns() columns {
+	name := minName
+	for _, s := range m.fleet.Stations {
+		name = max(name, len([]rune(s.ID))+3)
+	}
+	return columns{name: min(name, maxName), hasGauge: true}
+}
+
+func (m Model) columnsWithin(width int) columns {
+	c := m.fleetColumns()
+	c.hasGauge = c.width()+fleetMargin <= width
+	return c
+}

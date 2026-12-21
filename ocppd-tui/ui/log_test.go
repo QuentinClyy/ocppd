@@ -8,15 +8,15 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 	"github.com/charmbracelet/x/ansi"
 )
 
-func withLog(m Model, count int) Model {
-	for n := range count {
-		m.log = appendLog(m.log, entry{text: fmt.Sprintf("line %d", n)})
+func texts(m Model) []string {
+	var lines []string
+	for _, e := range m.shownLog() {
+		lines = append(lines, e.text)
 	}
-	return m
+	return lines
 }
 
 func Test_given_an_event_line_when_logged_then_time_station_kind_and_sorted_fields(t *testing.T) {
@@ -28,6 +28,26 @@ func Test_given_an_event_line_when_logged_then_time_station_kind_and_sorted_fiel
 	if line != want {
 		t.Fatalf("got  %q\nwant %q", line, want)
 	}
+}
+
+func Test_given_events_when_logged_then_only_faults_and_refusals_are_alarms(t *testing.T) {
+	for raw, want := range map[string]bool{
+		`{"kind":"status_changed","status":"Faulted"}`:  true,
+		`{"kind":"connect_failed"}`:                     true,
+		`{"kind":"intent_rejected"}`:                    true,
+		`{"kind":"status_changed","status":"Charging"}`: false,
+	} {
+		if got := logEntry(raw, time.UTC).isAlarm; got != want {
+			t.Fatalf("%s: got %v", raw, got)
+		}
+	}
+}
+
+func withLog(m Model, count int) Model {
+	for n := range count {
+		m.log = appendLog(m.log, entry{text: fmt.Sprintf("line %d", n)})
+	}
+	return m
 }
 
 func Test_given_a_nested_field_when_logged_then_it_shows_as_json(t *testing.T) {
@@ -70,33 +90,19 @@ func Test_given_a_mixed_log_when_filtered_by_the_selected_station_then_only_its_
 
 	m = press(m, "tab")
 
-	if lines := m.logLines(); strings.Join(lines, ",") != "a,c" {
+	if lines := texts(m); strings.Join(lines, ",") != "a,c" {
 		t.Fatalf("got %v", lines)
 	}
 }
 
-func Test_given_an_offset_when_the_tail_is_taken_then_older_lines_show(t *testing.T) {
-	lines := []string{"a", "b", "c", "d", "e"}
-
-	shown := draw.TailLines(lines, 2, 2)
-
-	if strings.Join(shown, ",") != " b, c" {
-		t.Fatalf("got %q", shown)
-	}
-}
-
-func Test_given_a_long_log_when_ctrl_u_then_ctrl_d_then_back_at_the_bottom(t *testing.T) {
-	m, _ := recording()
-	m.width, m.height = 80, 24
-	for range 50 {
-		m.log = appendLog(m.log, entry{text: "line"})
-	}
+func Test_given_a_long_log_when_ctrl_u_then_ctrl_d_then_the_cursor_is_back_on_the_newest_line(t *testing.T) {
+	m := focusedLog(50)
 
 	up := press(m, "ctrl+u")
 	down := press(up, "ctrl+d")
 
-	if up.logOffset != 6 || down.logOffset != 0 {
-		t.Fatalf("got up %d, down %d", up.logOffset, down.logOffset)
+	if up.logCursor != 4 || down.logCursor != 0 {
+		t.Fatalf("got up %d, down %d", up.logCursor, down.logCursor)
 	}
 }
 
@@ -104,7 +110,7 @@ func Test_given_a_mixed_log_when_not_filtered_then_every_line(t *testing.T) {
 	m, _ := recording()
 	m.log = []entry{{station: "CP1", text: "a"}, {text: "stderr"}}
 
-	lines := m.logLines()
+	lines := texts(m)
 
 	if strings.Join(lines, ",") != "a,stderr" {
 		t.Fatalf("got %v", lines)
@@ -132,7 +138,7 @@ func Test_given_a_long_log_when_the_wheel_scrolls_far_up_then_the_first_line_top
 		t.Fatalf("got offset %d, want %d", m.logOffset, 50-logRows)
 	}
 	lines := strings.Split(ansi.Strip(render(m)), "\n")
-	if !strings.HasPrefix(lines[logY], " line 0") || !strings.HasPrefix(lines[logY+logRows-1], fmt.Sprintf(" line %d", logRows-1)) {
+	if !strings.HasPrefix(lines[logY], "  line 0") || !strings.HasPrefix(lines[logY+logRows-1], fmt.Sprintf("  line %d", logRows-1)) {
 		t.Fatalf("got %q .. %q", lines[logY], lines[logY+logRows-1])
 	}
 }

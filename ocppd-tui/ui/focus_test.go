@@ -67,11 +67,11 @@ func Test_given_the_log_focused_when_k_then_the_log_cursor_moves_and_the_fleet_c
 	}
 }
 
-func Test_given_the_log_focused_when_gg_then_the_oldest_line_tops_the_pane(t *testing.T) {
+func Test_given_the_log_focused_when_g_then_the_oldest_line_tops_the_pane(t *testing.T) {
 	m := press(withLog(sized(twoStations(), 80, 24), 50), "ctrl+j")
 	_, logRows := content(m, logPane)
 
-	m = press(m, "g", "g")
+	m = press(m, "g")
 
 	if m.logOffset != 50-logRows || m.cursor != 0 {
 		t.Fatalf("got offset %d, cursor %d", m.logOffset, m.cursor)
@@ -150,7 +150,7 @@ func Test_given_the_fleet_focused_when_z_then_only_the_fleet_shows(t *testing.T)
 
 	m = press(m, "z")
 
-	if text := strings.Join(screen(m, 80, 24), "\n"); strings.Contains(text, "LOGS ·") || !strings.Contains(text, "CP2") {
+	if text := strings.Join(screen(m, 80, 24), "\n"); strings.Contains(text, "all stations") || !strings.Contains(text, "CP2") {
 		t.Fatalf("got\n%s", text)
 	}
 }
@@ -160,7 +160,7 @@ func Test_given_a_zoomed_fleet_when_ctrl_l_on_a_wide_screen_then_only_the_log_sh
 
 	m = press(m, "ctrl+l")
 
-	if text := ansi.Strip(render(m)); !strings.Contains(text, "LOGS · all stations") || strings.Contains(text, "CP2") {
+	if text := ansi.Strip(render(m)); !strings.Contains(text, "all stations") || strings.Contains(text, "CP2") {
 		t.Fatalf("got\n%s", text)
 	}
 }

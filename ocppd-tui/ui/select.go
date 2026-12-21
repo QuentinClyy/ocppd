@@ -66,7 +66,7 @@ func highlight(lines []string, s selection) []string {
 		left, right := s.columns(y)
 		line := shown[y]
 		shown[y] = ansi.Cut(line, 0, left) +
-			draw.Highlight.Render(ansi.Strip(ansi.Cut(line, left, right))) +
+			draw.Tint.Render(ansi.Strip(ansi.Cut(line, left, right))) +
 			ansi.Cut(line, right, ansi.StringWidth(line))
 	}
 	return shown

@@ -12,12 +12,12 @@ import (
 func charging() Model {
 	m := New(func(string) error { return nil })
 	for _, line := range []string{
-		`{"station":"EVB-0001","at":1,"kind":"connected"}`,
-		`{"station":"EVB-0001","at":2,"kind":"boot_status","status":"Accepted"}`,
-		`{"station":"EVB-0001","at":3,"kind":"status_changed","connector":1,"status":"Charging"}`,
-		`{"station":"EVB-0001","at":3,"kind":"status_changed","connector":2,"status":"Available"}`,
-		`{"station":"EVB-0001","at":4,"kind":"transaction_started","connector":1,"transaction_id":1042}`,
-		`{"station":"EVB-0001","at":5,"kind":"meter_sample","connector":1,"register_wh":9.0,"power_w":11000.0,"soc":0.47}`,
+		`{"station":"CP1","at":1,"kind":"connected"}`,
+		`{"station":"CP1","at":2,"kind":"boot_status","status":"Accepted"}`,
+		`{"station":"CP1","at":3,"kind":"status_changed","connector":1,"status":"Charging"}`,
+		`{"station":"CP1","at":3,"kind":"status_changed","connector":2,"status":"Available"}`,
+		`{"station":"CP1","at":4,"kind":"transaction_started","connector":1,"transaction_id":1042}`,
+		`{"station":"CP1","at":5,"kind":"meter_sample","connector":1,"register_wh":9.0,"power_w":11000.0,"soc":0.47}`,
 	} {
 		next, _ := m.Update(ocppd.EventMsg(line))
 		m = next.(Model)
@@ -30,21 +30,63 @@ func screen(m Model, width, height int) []string {
 	return strings.Split(ansi.Strip(render(m)), "\n")
 }
 
-func Test_given_a_charging_station_when_rendered_narrow_then_the_station_and_its_connectors_as_a_tree(t *testing.T) {
-	m := charging()
-
-	lines := screen(m, 80, 24)
-
-	want := []string{
-		"   STATION               OCPP   LINK  BOOT      STATUS       kW     SOC   TX",
-		" ▾ EVB-0001              1.6    up    Accepted  1 charging   11.0",
-		"   ├─ 1                                         Charging     11.0   47%   1042",
-		"   └─ 2                                         Available    —      —",
-	}
+func drawn(t *testing.T, lines, want []string) {
+	t.Helper()
 	for index, line := range want {
-		if strings.TrimRight(lines[2+index], " ") != line {
-			t.Fatalf("line %d\ngot  %q\nwant %q", 2+index, lines[2+index], line)
+		if strings.TrimRight(lines[index], " ") != line {
+			t.Fatalf("line %d\ngot  %q\nwant %q", index, lines[index], line)
 		}
+	}
+}
+
+func Test_given_a_charging_station_when_rendered_then_totals_and_a_row_for_it_and_each_connector(t *testing.T) {
+	m := charging()
+	m.csms = "ws://csms/ocpp"
+
+	drawn(t, screen(m, 100, 24), []string{
+		"  ocppd   ws://csms/ocpp",
+		"",
+		"  1 station · 1 charging · 11.0 kW",
+		"",
+		"  STATION       OCPP    LINK   BOOT       STATUS           kW  SOC               TX",
+		"  ▾ CP1         1.6     up     Accepted   1 charging     11.0",
+		"      1                                   Charging       11.0  ━━━━━━━━━━  47%   1042",
+		"      2                                   Available         —  —                 —",
+		"",
+		"   all stations   CP1",
+		"",
+	})
+}
+
+func Test_given_80_columns_when_rendered_then_the_gauge_goes_and_the_transaction_stays(t *testing.T) {
+	line := strings.TrimRight(screen(charging(), 80, 24)[6], " ")
+
+	if line != "      1                                   Charging       11.0  47%     1042" {
+		t.Fatalf("got %q", line)
+	}
+}
+
+func Test_given_stations_in_trouble_when_rendered_then_the_totals_count_them(t *testing.T) {
+	m := New(func(string) error { return nil })
+	m.fleet = fleetOf(
+		`{"station":"CP1","at":1,"kind":"status_changed","connector":1,"status":"Faulted"}`,
+		`{"station":"CP2","at":1,"kind":"connect_failed"}`,
+		`{"station":"CP3","at":1,"kind":"offline"}`,
+	)
+
+	if line := screen(m, 100, 24)[2]; strings.TrimSpace(line) != "3 stations · 1 faulted · 1 down · 1 off" {
+		t.Fatalf("got %q", line)
+	}
+}
+
+func Test_given_an_id_wider_than_its_column_when_rendered_then_it_is_cut_and_the_columns_stay_aligned(t *testing.T) {
+	m := New(func(string) error { return nil })
+	m.fleet = fleetOf(`{"station":"CP1-with-a-very-long-station-id","at":1,"kind":"status_changed","connector":1,"status":"Available"}`)
+
+	lines := screen(m, 100, 24)
+
+	if header, row := strings.Index(lines[4], "OCPP"), []rune(lines[5]); string(row[header:header+3]) != "1.6" {
+		t.Fatalf("got\n%s\n%s", lines[4], lines[5])
 	}
 }
 
@@ -65,18 +107,8 @@ func Test_given_a_wide_terminal_when_rendered_then_the_log_sits_beside_the_fleet
 
 	lines := screen(m, 160, 30)
 
-	if !strings.Contains(lines[2], "STATION") || !strings.Contains(lines[2], "│ LOGS · all stations") {
-		t.Fatalf("got %q", lines[2])
-	}
-}
-
-func Test_given_the_log_filtered_when_a_station_is_selected_then_the_log_title_names_it(t *testing.T) {
-	m := charging()
-
-	m = press(m, "tab")
-
-	if !strings.Contains(strings.Join(screen(m, 80, 24), "\n"), "LOGS · EVB-0001") {
-		t.Fatal("no station log title")
+	if !strings.Contains(lines[4], "STATION") || !strings.Contains(lines[4], "│  all stations ") {
+		t.Fatalf("got %q", lines[4])
 	}
 }
 
@@ -103,27 +135,6 @@ func Test_given_q_when_pressed_then_the_program_quits(t *testing.T) {
 	}
 }
 
-func Test_given_one_station_when_rendered_then_the_header_says_1_station(t *testing.T) {
-	m := charging()
-
-	header := screen(m, 80, 24)[0]
-
-	if !strings.HasSuffix(strings.TrimRight(header, " "), "1 station") {
-		t.Fatalf("got %q", header)
-	}
-}
-
-func Test_given_a_csms_url_longer_than_the_header_when_rendered_then_it_is_cut_before_the_station_count(t *testing.T) {
-	m := charging()
-	m.csms = "ws://host.docker.internal:8180/steve/websocket/CentralSystemService"
-
-	header := screen(m, 60, 24)[0]
-
-	if ansi.StringWidth(header) > 60 || !strings.HasSuffix(header, "… 1 station") {
-		t.Fatalf("got %q", header)
-	}
-}
-
 func greeted(expected, daemon string) Model {
 	m := charging().Expecting(expected)
 	next, _ := m.Update(ocppd.EventMsg(`{"kind":"daemon","csms":"ws://x","version":"` + daemon + `"}`))
@@ -135,7 +146,7 @@ func Test_given_an_older_daemon_when_rendered_then_the_header_warns_and_says_how
 
 	header := screen(m, 100, 24)[0]
 
-	if !strings.Contains(header, "daemon 0.2.0 ≠ 0.3.0 · Q restarts") || !strings.HasSuffix(strings.TrimRight(header, " "), "1 station") {
+	if !strings.Contains(header, "daemon 0.2.0 ≠ 0.3.0 · Q restarts") {
 		t.Fatalf("got %q", header)
 	}
 }

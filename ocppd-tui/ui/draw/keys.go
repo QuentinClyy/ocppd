@@ -3,7 +3,7 @@ package draw
 import (
 	"strings"
 
-	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 type Binding struct {
@@ -13,42 +13,71 @@ type Binding struct {
 	Bar   string
 }
 
-func HelpLines(bindings []Binding) []string {
-	var lines []string
-	group := ""
-	for _, b := range bindings {
-		if b.Group != group {
-			group = b.Group
-			lines = append(lines, " "+Dim.Render(group))
-		}
-		lines = append(lines, "   "+Accent.Render(Pad(b.Keys, 10))+b.Help)
-	}
-	return lines
+type Hint struct{ Keys, Action string }
+
+func (h Hint) render() string {
+	return h.Keys + Dim.Render(" "+h.Action)
 }
 
-func KeyBar(width int, bindings []Binding, showcmd string) string {
-	room := width
-	if showcmd != "" {
-		room -= lipgloss.Width(showcmd) + 2
+var separator = " · "
+
+func Hints(hints ...Hint) string {
+	shown := make([]string, len(hints))
+	for index, h := range hints {
+		shown[index] = h.render()
 	}
-	help := Accent.Render("?") + " help"
-	bar := " "
+	return "  " + strings.Join(shown, Dim.Render(separator))
+}
+
+func KeyBar(width int, bindings []Binding) string {
+	help := Hint{"?", "keys"}
+	var hints []Hint
 	for _, b := range bindings {
 		if b.Bar == "" {
 			continue
 		}
-		item := Accent.Render(strings.ReplaceAll(b.Keys, " / ", "/")) + " " + b.Bar
-		if lipgloss.Width(bar+item+"  "+help) > room {
+		longer := append(hints[:len(hints):len(hints)], Hint{b.Keys, b.Bar})
+		if ansi.StringWidth(Hints(append(longer, help)...)) > width {
 			break
 		}
-		bar += item + "  "
+		hints = longer
 	}
-	return WithShowcmd(bar+help, width, showcmd)
+	return Hints(append(hints, help)...)
 }
 
-func WithShowcmd(bar string, width int, showcmd string) string {
-	if showcmd == "" {
-		return bar
+const (
+	helpColumn = 48
+	keysWidth  = 10
+)
+
+func HelpLines(left, right []Binding, width int) []string {
+	first, second := helpColumnLines(left), helpColumnLines(right)
+	if width < 2*helpColumn {
+		if len(second) > 0 {
+			first = append(append(first, ""), second...)
+		}
+		return first
 	}
-	return Pad(bar, width-lipgloss.Width(showcmd)-1) + Dim.Render(showcmd)
+	rows := max(len(first), len(second))
+	first, second = Fill(first, rows), Fill(second, rows)
+	for index := range first {
+		first[index] = Pad(first[index], helpColumn) + second[index]
+	}
+	return first
+}
+
+func helpColumnLines(bindings []Binding) []string {
+	var lines []string
+	group := ""
+	for _, b := range bindings {
+		if b.Group != group {
+			if group != "" {
+				lines = append(lines, "")
+			}
+			group = b.Group
+			lines = append(lines, "  "+Dim.Render(group))
+		}
+		lines = append(lines, "  "+Pad(b.Keys, keysWidth)+Dim.Render(b.Help))
+	}
+	return lines
 }

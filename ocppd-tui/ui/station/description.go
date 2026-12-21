@@ -1,4 +1,4 @@
-package popup
+package station
 
 import (
 	"encoding/json"
@@ -12,6 +12,13 @@ type setting struct {
 	Key      string
 	Readonly bool
 	Value    *string
+}
+
+func (s setting) text() string {
+	if s.Value == nil {
+		return ""
+	}
+	return *s.Value
 }
 
 type description struct {
@@ -58,7 +65,7 @@ func IsDescription(line string) bool {
 	return ok
 }
 
-func (p Station) Observe(line string) (Station, []string) {
+func (p Screen) Observe(line string) (Screen, []string) {
 	if d, ok := parseDescription(line); ok {
 		if d.Station == p.id {
 			p.described = d

@@ -9,7 +9,11 @@ const (
 )
 
 const (
-	bodyY          = 2
+	bodyY          = 4
+	footerRows     = 2
+	promptRows     = 3
+	dividerRows    = 1
+	wideWidth      = 150
 	minPaneRows    = 3
 	minPaneColumns = 20
 )
@@ -31,26 +35,41 @@ func (m Model) layout() layout {
 	if !m.zoomed {
 		return l
 	}
-	return layout{side: l.side, areas: []area{{pane: m.focus, y: bodyY, width: m.width, height: max(m.height-4, 0)}}}
+	return layout{side: l.side, areas: []area{{pane: m.focus, y: bodyY, width: m.width, height: m.bodyRows()}}}
 }
 
 func (m Model) split() layout {
-	body := max(m.height-4, 0)
+	body := m.bodyRows()
 	if m.width >= wideWidth {
-		left := between(m.sideWidth, fleetWidth(wideName)+2, minPaneColumns, m.width-minPaneColumns)
+		left := between(m.sideWidth, m.fleetColumns().width()+fleetMargin, minPaneColumns, m.width-minPaneColumns)
 		return layout{side: true, areas: []area{
 			{pane: fleetPane, y: bodyY, width: left, height: body},
 			{pane: logPane, x: left, y: bodyY, width: m.width - left, height: body},
 		}}
 	}
-	available := max(body-3, 0)
+	available := max(body-headRows(fleetPane)-dividerRows-headRows(logPane), 0)
 	fallback := min(len(m.visibleRows()), max(available*2/3, 1), available)
 	low := min(minPaneRows, available)
 	fleetRows := between(m.bottomRows, fallback, low, max(available-minPaneRows, low))
 	return layout{areas: []area{
-		{pane: fleetPane, y: bodyY, width: m.width, height: 1 + fleetRows},
-		{pane: logPane, y: bodyY + 2 + fleetRows, width: m.width, height: 1 + available - fleetRows},
+		{pane: fleetPane, y: bodyY, width: m.width, height: headRows(fleetPane) + fleetRows},
+		{pane: logPane, y: bodyY + headRows(fleetPane) + fleetRows + dividerRows, width: m.width, height: headRows(logPane) + available - fleetRows},
 	}}
+}
+
+func (m Model) bodyRows() int {
+	rows := m.height - bodyY - footerRows
+	if m.asks() {
+		rows -= promptRows
+	}
+	return max(rows, 0)
+}
+
+func headRows(p pane) int {
+	if p == logPane {
+		return 2
+	}
+	return 1
 }
 
 func between(value, fallback, low, high int) int {
@@ -121,5 +140,5 @@ func (m Model) paneRows(p pane) int {
 	if !ok {
 		return 0
 	}
-	return max(a.height-1, 0)
+	return max(a.height-headRows(p), 0)
 }

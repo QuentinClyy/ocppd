@@ -37,12 +37,24 @@ func SetCsms(station, url string) string {
 	return Encode(map[string]any{"command": "set_csms", "station": station, "url": url})
 }
 
+func PlugIn(at Target, ev map[string]any) string {
+	fields := map[string]any{"command": "plug_in", "station": at.Station, "connector": at.Connector}
+	if len(ev) > 0 {
+		fields["ev"] = ev
+	}
+	return Encode(fields)
+}
+
 func Authorize(at Target, idTag string) string {
 	return Encode(map[string]any{"command": "authorize", "station": at.Station, "connector": at.Connector, "id_tag": idTag})
 }
 
 func Remove(station string) string {
 	return Encode(map[string]any{"command": "remove", "station": station})
+}
+
+func Shutdown() string {
+	return Encode(map[string]any{"command": "shutdown"})
 }
 
 func Describe(station string) string {

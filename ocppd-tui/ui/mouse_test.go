@@ -124,7 +124,7 @@ func Test_given_a_wide_screen_when_the_divider_is_dragged_past_the_columns_then_
 
 	m = dragTo(m, 49, 10)
 
-	for index, line := range screen(m, 160, 30)[2:6] {
+	for index, line := range screen(m, 160, 30)[4:8] {
 		if at := strings.Index(line, "│"); ansi.StringWidth(line[:at]) != 49 {
 			t.Fatalf("row %d: divider at %d in %q", index, ansi.StringWidth(line[:at]), line)
 		}

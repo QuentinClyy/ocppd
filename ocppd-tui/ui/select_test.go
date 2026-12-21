@@ -62,8 +62,8 @@ func Test_given_the_log_when_dragged_across_lines_then_the_text_is_copied_and_th
 	m = dragTo(m, 30, logY+1)
 	m, cmd := releaseCmd(m)
 
-	if cmd == nil || m.yanked != 2 || m.logCursor != before || m.sel.live {
-		t.Fatalf("cmd %v, yanked %d, cursor %d, live %v", cmd, m.yanked, m.logCursor, m.sel.live)
+	if cmd == nil || m.copied != 2 || m.logCursor != before || m.sel.live {
+		t.Fatalf("cmd %v, copied %d, cursor %d, live %v", cmd, m.copied, m.logCursor, m.sel.live)
 	}
 }
 
@@ -96,8 +96,8 @@ func Test_given_the_spawn_form_when_dragged_across_it_then_the_text_is_copied(t 
 	m := sized(collapsed(), 80, 24)
 	m = press(m, "n")
 
-	m = pressAt(m, 2, 5)
-	m = dragTo(m, 30, 8)
+	m = pressAt(m, 2, 2)
+	m = dragTo(m, 30, 4)
 	m, cmd := releaseCmd(m)
 
 	if cmd == nil || m.form == nil {
