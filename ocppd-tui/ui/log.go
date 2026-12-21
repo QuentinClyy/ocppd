@@ -101,6 +101,14 @@ func (m Model) addLog(line entry) Model {
 	return m
 }
 
+func (m Model) showLog(byStation bool) Model {
+	if m.byStation == byStation {
+		return m
+	}
+	m.byStation = byStation
+	return m.resetLog()
+}
+
 func (m Model) logStation() string {
 	r, ok := m.selected()
 	if !m.byStation || !ok {

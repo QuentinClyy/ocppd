@@ -7,58 +7,21 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-func Test_given_a_wide_screen_when_ctrl_l_then_the_log_takes_focus(t *testing.T) {
-	m := sized(twoStations(), 160, 30)
+func Test_given_any_layout_when_tab_or_shift_tab_then_the_other_pane_takes_focus(t *testing.T) {
+	for _, width := range []int{80, 160} {
+		for _, key := range []string{"tab", "shift+tab"} {
+			log := press(sized(twoStations(), width, 30), key)
+			fleet := press(log, key)
 
-	m = press(m, "ctrl+l")
-
-	if m.focus != logPane {
-		t.Fatalf("got %v", m.focus)
-	}
-}
-
-func Test_given_the_log_focused_on_a_wide_screen_when_ctrl_h_then_the_fleet_takes_focus(t *testing.T) {
-	m := press(sized(twoStations(), 160, 30), "ctrl+right")
-
-	m = press(m, "ctrl+h")
-
-	if m.focus != fleetPane {
-		t.Fatalf("got %v", m.focus)
-	}
-}
-
-func Test_given_a_narrow_screen_when_ctrl_l_then_the_fleet_keeps_focus(t *testing.T) {
-	m := sized(twoStations(), 80, 24)
-
-	m = press(m, "ctrl+l")
-
-	if m.focus != fleetPane {
-		t.Fatalf("got %v", m.focus)
-	}
-}
-
-func Test_given_a_narrow_screen_when_ctrl_j_then_the_log_takes_focus(t *testing.T) {
-	m := sized(twoStations(), 80, 24)
-
-	m = press(m, "ctrl+j")
-
-	if m.focus != logPane {
-		t.Fatalf("got %v", m.focus)
-	}
-}
-
-func Test_given_the_log_focused_on_a_narrow_screen_when_ctrl_up_then_the_fleet_takes_focus(t *testing.T) {
-	m := press(sized(twoStations(), 80, 24), "ctrl+j")
-
-	m = press(m, "ctrl+up")
-
-	if m.focus != fleetPane {
-		t.Fatalf("got %v", m.focus)
+			if log.focus != logPane || fleet.focus != fleetPane {
+				t.Fatalf("%d %s: got %v then %v", width, key, log.focus, fleet.focus)
+			}
+		}
 	}
 }
 
 func Test_given_the_log_focused_when_k_then_the_log_cursor_moves_and_the_fleet_cursor_stays(t *testing.T) {
-	m := press(withLog(sized(twoStations(), 80, 24), 50), "ctrl+j")
+	m := press(withLog(sized(twoStations(), 80, 24), 50), "tab")
 
 	m = press(m, "k", "k")
 
@@ -68,7 +31,7 @@ func Test_given_the_log_focused_when_k_then_the_log_cursor_moves_and_the_fleet_c
 }
 
 func Test_given_the_log_focused_when_g_then_the_oldest_line_tops_the_pane(t *testing.T) {
-	m := press(withLog(sized(twoStations(), 80, 24), 50), "ctrl+j")
+	m := press(withLog(sized(twoStations(), 80, 24), 50), "tab")
 	_, logRows := content(m, logPane)
 
 	m = press(m, "g")
@@ -79,7 +42,7 @@ func Test_given_the_log_focused_when_g_then_the_oldest_line_tops_the_pane(t *tes
 }
 
 func Test_given_a_scrolled_log_focused_when_G_then_it_follows_the_tail(t *testing.T) {
-	m := press(withLog(sized(twoStations(), 80, 24), 50), "ctrl+j", "k", "k")
+	m := press(withLog(sized(twoStations(), 80, 24), 50), "tab", "k", "k")
 
 	m = press(m, "G")
 
@@ -90,7 +53,7 @@ func Test_given_a_scrolled_log_focused_when_G_then_it_follows_the_tail(t *testin
 
 func Test_given_the_log_focused_when_x_then_no_actions_open(t *testing.T) {
 	m, sent := recording()
-	m = press(sized(m, 80, 24), "ctrl+j")
+	m = press(sized(m, 80, 24), "tab")
 
 	m = press(m, "x")
 
@@ -111,7 +74,7 @@ func Test_given_a_wide_screen_when_plus_then_the_fleet_widens_by_four_columns(t 
 }
 
 func Test_given_the_log_focused_on_a_narrow_screen_when_plus_then_the_log_gains_a_row(t *testing.T) {
-	m := press(sized(manyStations(10), 80, 24), "ctrl+j")
+	m := press(sized(manyStations(10), 80, 24), "tab")
 	_, before := content(m, logPane)
 
 	m = press(m, "+")
@@ -155,10 +118,10 @@ func Test_given_the_fleet_focused_when_z_then_only_the_fleet_shows(t *testing.T)
 	}
 }
 
-func Test_given_a_zoomed_fleet_when_ctrl_l_on_a_wide_screen_then_only_the_log_shows(t *testing.T) {
+func Test_given_a_zoomed_fleet_when_tab_on_a_wide_screen_then_only_the_log_shows(t *testing.T) {
 	m := press(sized(twoStations(), 160, 30), "z")
 
-	m = press(m, "ctrl+l")
+	m = press(m, "tab")
 
 	if text := ansi.Strip(render(m)); !strings.Contains(text, "all stations") || strings.Contains(text, "CP2") {
 		t.Fatalf("got\n%s", text)

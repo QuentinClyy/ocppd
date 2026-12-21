@@ -20,8 +20,9 @@ func keyMap() *huh.KeyMap {
 	return keys
 }
 
-func yesNoKeyMap() *huh.KeyMap {
+func yesNoKeyMap(yes ...string) *huh.KeyMap {
 	keys := keyMap()
+	keys.Confirm.Accept.SetKeys(append([]string{"y"}, yes...)...)
 	keys.Confirm.Accept.SetEnabled(true)
 	keys.Confirm.Reject.SetEnabled(true)
 	return keys

@@ -14,7 +14,7 @@ const configured = `{"station":"CP1","at":1,"kind":"station_described","ocpp":"1
 func onConfig() (Model, *[]string) {
 	m, sent := recording()
 	m = receive(press(sized(m, 100, 30), "space"), configured)
-	m = press(m, "tab")
+	m = press(m, "l")
 	*sent = nil
 	return m, sent
 }

@@ -57,7 +57,7 @@ func Test_given_the_log_focused_when_filtered_then_only_matching_lines_and_the_t
 	m := sized(mixedVersions(), 80, 24)
 	m.log = []entry{{text: "boot_status"}, {text: "meter_sample"}, {text: "meter_sample"}}
 
-	m = press(m, keys([]string{"ctrl+j", "/"}, typed("meter"), []string{"enter"})...)
+	m = press(m, keys([]string{"tab", "/"}, typed("meter"), []string{"enter"})...)
 
 	text := strings.Join(screen(m, 80, 24), "\n")
 	if len(m.shownLog()) != 2 || !strings.Contains(text, "/meter") {
@@ -70,7 +70,7 @@ func Test_given_a_filtered_log_with_a_raised_cursor_when_a_hidden_line_arrives_t
 	for range 40 {
 		m.log = appendLog(m.log, entry{text: "meter_sample"})
 	}
-	m = press(m, keys([]string{"ctrl+j", "/"}, typed("meter"), []string{"enter", "k"})...)
+	m = press(m, keys([]string{"tab", "/"}, typed("meter"), []string{"enter", "k"})...)
 
 	m = m.addLog(entry{text: "boot_status"})
 

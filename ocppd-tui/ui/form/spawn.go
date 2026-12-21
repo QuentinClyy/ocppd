@@ -1,9 +1,6 @@
 package form
 
 import (
-	"errors"
-	"strings"
-
 	"charm.land/huh/v2"
 )
 
@@ -12,7 +9,7 @@ type spawn struct {
 	Prefix     string
 	Count      string
 	Password   string
-	Stations   string
+	Stations   []listed
 
 	IsV16      bool
 	Vendor     string
@@ -66,16 +63,9 @@ func (s *spawn) numbered() step {
 }
 
 func (s *spawn) listing() step {
-	page := newStep("stations", huh.NewText().
-		Title("stations").Description("one per line, an id and an optional password").
-		Value(&s.Stations).Lines(8).ExternalEditor(false).
-		Validate(func(text string) error {
-			if strings.TrimSpace(text) == "" {
-				return errors.New("add at least one station id")
-			}
-			return nil
-		}))
-	page.group.Title("Which stations?\n").
+	page := newStep("stations", newStationList(&s.Stations))
+	page.group.Title("Which stations?").
+		Description("an id, then a password if it has one, enter on an empty line goes on\n").
 		WithHideFunc(func() bool { return s.IsNumbered })
 	return page
 }

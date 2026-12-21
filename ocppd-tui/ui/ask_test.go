@@ -23,13 +23,15 @@ func keys(groups ...[]string) []string {
 	return all
 }
 
-func Test_given_a_selected_station_when_d_then_y_then_it_is_removed_and_remove_is_sent(t *testing.T) {
-	m, sent := recording()
+func Test_given_a_selected_station_when_dd_or_d_then_y_then_it_is_removed_and_remove_is_sent(t *testing.T) {
+	for _, answer := range []string{"d", "y"} {
+		m, sent := recording()
 
-	m = press(m, "d", "y")
+		m = press(m, "d", answer)
 
-	if len(*sent) != 1 || (*sent)[0] != `{"command":"remove","station":"CP1"}` || m.fleet.Stations[0].ID != "CP2" {
-		t.Fatalf("sent %v, stations %v", *sent, m.fleet.Stations)
+		if len(*sent) != 1 || (*sent)[0] != `{"command":"remove","station":"CP1"}` || m.fleet.Stations[0].ID != "CP2" {
+			t.Fatalf("%s: sent %v, stations %v", answer, *sent, m.fleet.Stations)
+		}
 	}
 }
 
@@ -50,7 +52,7 @@ func Test_given_a_charging_station_when_d_then_the_question_says_a_transaction_i
 
 	text := strings.Join(screen(m, 100, 24), "\n")
 
-	if !strings.Contains(text, "Remove CP1?  1 transaction is running on it") || !strings.Contains(text, "y yes · n no · esc close") {
+	if !strings.Contains(text, "Remove CP1?  1 transaction is running on it") || !strings.Contains(text, "d y yes · n no · esc close") {
 		t.Fatalf("got\n%s", text)
 	}
 }
@@ -58,7 +60,11 @@ func Test_given_a_charging_station_when_d_then_the_question_says_a_transaction_i
 func Test_given_Q_then_y_when_pressed_then_shutdown_is_sent(t *testing.T) {
 	m, sent := recording()
 
-	m = press(m, "Q", "y")
+	m = press(m, "Q", "d")
+	if len(*sent) != 0 {
+		t.Fatalf("d sent %v", *sent)
+	}
+	m = press(m, "y")
 
 	if len(*sent) != 1 || (*sent)[0] != `{"command":"shutdown"}` || !m.stopping {
 		t.Fatalf("sent %v, stopping %v", *sent, m.stopping)

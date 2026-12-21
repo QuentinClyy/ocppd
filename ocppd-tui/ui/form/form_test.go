@@ -39,7 +39,7 @@ var named = map[string]tea.KeyPressMsg{
 	"shift+tab": {Code: tea.KeyTab, Mod: tea.ModShift},
 	"right":     {Code: tea.KeyRight},
 	"ctrl+s":    {Code: 's', Mod: tea.ModCtrl},
-	"ctrl+j":    {Code: 'j', Mod: tea.ModCtrl},
+	"backspace": {Code: tea.KeyBackspace},
 	"alt+esc":   {Code: tea.KeyEscape, Mod: tea.ModAlt},
 }
 
@@ -82,12 +82,81 @@ func Test_given_a_prefix_and_count_when_spawned_then_they_are_in_the_line(t *tes
 	sent(t, f, `{"command":"spawn","count":3,"ocpp":"1.6","password":"secret","prefix":"CS"}`)
 }
 
-func Test_given_a_list_when_spawned_then_each_line_is_an_id_and_an_optional_password(t *testing.T) {
+func Test_given_a_list_when_spawned_then_each_station_has_an_id_and_an_optional_password(t *testing.T) {
 	f := opened(Spawn())
 
-	typeIn(f, "l", "enter", "CP1 secret", "ctrl+j", "CP2", "ctrl+s", "enter")
+	typeIn(f, "l", "enter", "CP1 secret", "enter", "CP2", "ctrl+s", "enter")
 
 	sent(t, f, `{"command":"spawn","ocpp":"1.6","stations":[{"id":"CP1","password":"secret"},{"id":"CP2"}]}`)
+}
+
+func Test_given_a_list_when_enter_on_an_empty_line_then_the_model_is_asked(t *testing.T) {
+	f := opened(Spawn())
+
+	typeIn(f, "l", "enter", "CP1", "enter", "CP2", "enter")
+	list := shown(f)
+	typeIn(f, "enter")
+
+	if !strings.Contains(list, "2 stations") || !strings.Contains(shown(f), "What kind of station?") {
+		t.Fatalf("got\n%s\nthen\n%s", list, shown(f))
+	}
+}
+
+func Test_given_a_list_when_backspace_on_an_empty_line_then_the_last_station_is_edited(t *testing.T) {
+	f := opened(Spawn())
+
+	typeIn(f, "l", "enter", "CP1", "enter", "CP2 secret", "enter", "backspace", "s", "ctrl+s", "enter")
+
+	sent(t, f, `{"command":"spawn","ocpp":"1.6","stations":[{"id":"CP1"},{"id":"CP2","password":"secrets"}]}`)
+}
+
+func Test_given_a_listed_id_when_entered_again_then_it_is_refused_and_stays_in_the_input(t *testing.T) {
+	f := opened(Spawn())
+
+	typeIn(f, "l", "enter", "CP1", "enter", "CP1", "enter")
+
+	if text := shown(f); !strings.Contains(text, "CP1 is already in the list") || !strings.Contains(text, "> CP1") || !strings.Contains(text, "1 station") {
+		t.Fatalf("got\n%s", text)
+	}
+}
+
+func Test_given_lines_pasted_in_the_list_when_spawned_then_each_is_a_station(t *testing.T) {
+	for _, newline := range []string{"\n", "\r", "\r\n"} {
+		f := opened(Spawn())
+		typeIn(f, "l", "enter")
+
+		settle(f, f.Update(tea.PasteMsg{Content: strings.Join([]string{"CP1\tsecret", "", "CP2", ""}, newline)}))
+		typeIn(f, "ctrl+s", "enter")
+
+		sent(t, f, `{"command":"spawn","ocpp":"1.6","stations":[{"id":"CP1","password":"secret"},{"id":"CP2"}]}`)
+	}
+}
+
+func Test_given_a_pasted_line_already_listed_when_pasted_then_it_waits_in_the_input_and_the_others_are_added(t *testing.T) {
+	f := opened(Spawn())
+	typeIn(f, "l", "enter", "CP1", "enter")
+
+	settle(f, f.Update(tea.PasteMsg{Content: "CP1\nCP2\n"}))
+
+	if text := shown(f); !strings.Contains(text, "> CP1") || !strings.Contains(text, "2 stations") {
+		t.Fatalf("got\n%s", text)
+	}
+}
+
+func Test_given_more_stations_than_rows_when_listed_then_the_newest_and_the_input_show(t *testing.T) {
+	f := Spawn()
+	settle(f, f.Init(80, 16))
+	typeIn(f, "l", "enter")
+
+	settle(f, f.Update(tea.PasteMsg{Content: "CP1\nCP2\nCP3\nCP4\nCP5\nCP6\nCP7\nCP8\nCP9\n"}))
+	typeIn(f, "CP10")
+
+	text := shown(f)
+	for _, want := range []string{"CP9", "> CP10", "9 stations"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("no %q in\n%s", want, text)
+		}
+	}
 }
 
 func Test_given_every_step_answered_when_spawned_then_every_field_is_in_the_line(t *testing.T) {

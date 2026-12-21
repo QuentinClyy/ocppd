@@ -11,7 +11,7 @@ var detailsBindings = []draw.Binding{
 	{Group: "driver", Keys: "s", Help: "stop the transaction", Bar: "stop"},
 	{Group: "driver", Keys: "u", Help: "unplug", Bar: "unplug"},
 	{Group: "driver", Keys: "x", Help: "faults, offline, power cut and more", Bar: "actions"},
-	{Group: "station", Keys: "tab", Help: "config", Bar: "config"},
+	{Group: "station", Keys: "h l", Help: "details / config, or tab", Bar: "tabs"},
 	{Group: "station", Keys: "esc", Help: "back to the stations", Bar: "back"},
 }
 
@@ -22,7 +22,7 @@ var configBindings = []draw.Binding{
 	{Group: "keys", Keys: "/", Help: "filter the keys", Bar: "filter"},
 	{Group: "keys", Keys: "space", Help: "flip a true / false value", Bar: "flip"},
 	{Group: "keys", Keys: "enter", Help: "edit the value", Bar: "edit"},
-	{Group: "station", Keys: "tab", Help: "details", Bar: "details"},
+	{Group: "station", Keys: "h l", Help: "details / config, or tab", Bar: "tabs"},
 	{Group: "station", Keys: "esc", Help: "back to the stations", Bar: "back"},
 }
 

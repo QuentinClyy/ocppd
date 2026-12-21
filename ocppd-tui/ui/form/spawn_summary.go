@@ -44,8 +44,8 @@ func fact(label, value string) string {
 func (s *spawn) names() string {
 	if !s.IsNumbered {
 		var ids []string
-		for _, station := range s.listed() {
-			ids = append(ids, station["id"])
+		for _, station := range s.Stations {
+			ids = append(ids, station.ID)
 		}
 		return strings.Join(ids, ", ")
 	}

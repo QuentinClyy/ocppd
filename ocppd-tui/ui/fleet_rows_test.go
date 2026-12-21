@@ -89,12 +89,8 @@ func keyMsg(key string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyDelete}
 	case "shift+tab":
 		return tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}
-	case "ctrl+u", "ctrl+d", "ctrl+n", "ctrl+h", "ctrl+j", "ctrl+k", "ctrl+l", "ctrl+s":
+	case "ctrl+u", "ctrl+d", "ctrl+s":
 		return tea.KeyPressMsg{Code: rune(key[5]), Mod: tea.ModCtrl}
-	case "ctrl+up":
-		return tea.KeyPressMsg{Code: tea.KeyUp, Mod: tea.ModCtrl}
-	case "ctrl+right":
-		return tea.KeyPressMsg{Code: tea.KeyRight, Mod: tea.ModCtrl}
 	}
 	return tea.KeyPressMsg{Code: []rune(key)[0], Text: key}
 }

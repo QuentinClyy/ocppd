@@ -9,7 +9,7 @@ import (
 )
 
 func focusedLog(count int) Model {
-	return press(withLog(sized(twoStations(), 80, 24), count), "ctrl+j")
+	return press(withLog(sized(twoStations(), 80, 24), count), "tab")
 }
 
 func pressCmd(m Model, keys ...string) (Model, tea.Cmd) {

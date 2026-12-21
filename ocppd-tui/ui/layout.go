@@ -113,33 +113,6 @@ func (l layout) onDivider(x, y int) bool {
 	return y == first.y+first.height
 }
 
-func (l layout) neighbour(from pane, direction string) (pane, bool) {
-	origin, ok := l.find(from)
-	if !ok {
-		return from, false
-	}
-	for _, a := range l.areas {
-		if a.pane != from && beyond(origin, a, direction) {
-			return a.pane, true
-		}
-	}
-	return from, false
-}
-
-func beyond(from, to area, direction string) bool {
-	switch direction {
-	case "left":
-		return to.x+to.width <= from.x
-	case "right":
-		return to.x >= from.x+from.width
-	case "up":
-		return to.y+to.height <= from.y
-	case "down":
-		return to.y >= from.y+from.height
-	}
-	return false
-}
-
 func (m Model) paneRows(p pane) int {
 	a, ok := m.layout().find(p)
 	if !ok {

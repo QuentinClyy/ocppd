@@ -88,7 +88,7 @@ func Test_given_a_mixed_log_when_filtered_by_the_selected_station_then_only_its_
 	m, _ := recording()
 	m.log = []entry{{station: "CP1", text: "a"}, {station: "CP2", text: "b"}, {text: "stderr"}, {station: "CP1", text: "c"}}
 
-	m = press(m, "tab")
+	m = press(m, "l")
 
 	if lines := texts(m); strings.Join(lines, ",") != "a,c" {
 		t.Fatalf("got %v", lines)
@@ -173,5 +173,17 @@ func Test_given_the_log_at_its_bottom_when_a_line_arrives_then_it_follows_the_ta
 
 	if m.logOffset != 0 {
 		t.Fatalf("got %d", m.logOffset)
+	}
+}
+
+func Test_given_the_log_of_a_station_when_h_then_every_line_shows_again(t *testing.T) {
+	m := twoStations()
+	m.log = []entry{{station: "CP1", text: "a"}, {station: "CP2", text: "b"}}
+
+	one := press(m, "l")
+	all := press(one, "h")
+
+	if len(one.shownLog()) != 1 || len(all.shownLog()) != 2 {
+		t.Fatalf("got %d then %d", len(one.shownLog()), len(all.shownLog()))
 	}
 }

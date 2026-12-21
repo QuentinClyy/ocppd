@@ -1,19 +1,5 @@
 package ui
 
-var focusKeys = map[string]string{
-	"ctrl+h": "left", "ctrl+left": "left",
-	"ctrl+j": "down", "ctrl+down": "down",
-	"ctrl+k": "up", "ctrl+up": "up",
-	"ctrl+l": "right", "ctrl+right": "right",
-}
-
-func (m Model) focusToward(direction string) Model {
-	if next, ok := m.split().neighbour(m.focus, direction); ok {
-		m.focus = next
-	}
-	return m
-}
-
 func (m Model) fleetSize() int {
 	fleet, _ := m.split().find(fleetPane)
 	if m.split().side {

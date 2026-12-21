@@ -34,7 +34,7 @@ func (m Model) askRemoval(station string) (Model, tea.Cmd) {
 		delete(m.expanded, station)
 		return m
 	}
-	return m.ask(form.Confirm("Remove "+station+"?", m.running(station), command.Remove(station)))
+	return m.ask(form.Confirm("Remove "+station+"?", m.running(station), command.Remove(station), "d"))
 }
 
 func (m Model) running(station string) string {

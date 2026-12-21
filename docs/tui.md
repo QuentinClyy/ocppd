@@ -11,10 +11,10 @@ Keys act on the selected row. The bar at the bottom shows the main ones, and
 terminal's own.
 
 - **Moving** is vim style: **j k**, **g G**, **^d ^u**, **/** to filter. Arrows
-  and the mouse work too.
-- **The log** shows every event, or the selected station's with **tab**. **V**
+  and the mouse work too. **tab** goes to the other pane.
+- **The log** shows every event, or the selected station's: **h l** switches. **V**
   selects lines and **y** copies them, if your terminal allows it (OSC 52).
-- **Space** opens a station: its connectors, its last events and, with **tab**,
+- **Space** opens a station: its connectors, its last events and, with **l**,
   its configuration. Grey keys are
   [read-only](configuration.md#read-only-settings) while the station is up.
 - **x** opens the actions: faults, offline, power cut, backup power and failed

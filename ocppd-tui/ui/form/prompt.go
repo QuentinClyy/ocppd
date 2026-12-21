@@ -25,7 +25,7 @@ func IDTag(at command.Target) *Form {
 	return f.build(keyMap())
 }
 
-func Confirm(question, detail, line string) *Form {
+func Confirm(question, detail, line string, yes ...string) *Form {
 	var isYes bool
 	page := newStep("", choice("", "yes", "no", &isYes).Title(""))
 	page.group.Title(question + draw.Dim.Render("  "+detail))
@@ -39,5 +39,5 @@ func Confirm(question, detail, line string) *Form {
 			return line
 		},
 	}
-	return f.build(yesNoKeyMap())
+	return f.build(yesNoKeyMap(yes...))
 }

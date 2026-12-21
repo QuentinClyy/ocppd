@@ -52,24 +52,33 @@ func (f *Form) stepper() string {
 
 func (f *Form) Hints() string {
 	var hints []draw.Hint
+	enter := "next"
+	if f.isNested {
+		enter = "run"
+	}
+	list, isList := f.form.GetFocusedField().(*stationList)
+	if isList && !list.isBlank() {
+		enter = "add"
+	}
 	switch f.form.GetFocusedField().(type) {
 	case *huh.Confirm:
 		hints = append(hints, draw.Hint{Keys: "h l", Action: "choose"})
 	case *huh.Select[string]:
 		hints = append(hints, draw.Hint{Keys: "j k", Action: "choose"})
-	case *huh.Text:
-		hints = append(hints, draw.Hint{Keys: "^j", Action: "new line"})
-	}
-	enter := "next"
-	if f.isNested {
-		enter = "run"
 	}
 	if f.isLast() && (f.IsPrompt() || len(f.steps) > 1) {
 		enter = f.enter
 	}
 	hints = append(hints, draw.Hint{Keys: "enter", Action: enter})
+	if isList && list.draft == "" && len(*list.stations) > 0 {
+		hints = append(hints, draw.Hint{Keys: "⌫", Action: "edit the last"})
+	}
 	if f.hasKey("y") {
-		hints = append(hints, draw.Hint{Keys: "y", Action: "yes"}, draw.Hint{Keys: "n", Action: "no"})
+		yes := "y"
+		if f.hasKey("d") {
+			yes = "d y"
+		}
+		hints = append(hints, draw.Hint{Keys: yes, Action: "yes"}, draw.Hint{Keys: "n", Action: "no"})
 	}
 	if f.hasKey("shift+tab") {
 		hints = append(hints, draw.Hint{Keys: "⇧tab", Action: "previous"})

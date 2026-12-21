@@ -39,9 +39,6 @@ func (m Model) key(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	if next, cmd, ok := m.typeIn(msg); ok {
 		return next, cmd
 	}
-	if direction, ok := focusKeys[key]; ok {
-		return m.focusToward(direction), nil
-	}
 	switch key {
 	case "q":
 		return m, tea.Quit
@@ -49,9 +46,12 @@ func (m Model) key(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.ask(form.Spawn())
 	case "Q":
 		return m.askShutdown()
-	case "tab":
-		m.byStation = !m.byStation
-		m = m.resetLog()
+	case "tab", "shift+tab":
+		m.focus = (m.focus + 1) % paneCount
+	case "h", "left":
+		m = m.showLog(false)
+	case "l", "right":
+		m = m.showLog(true)
 	case "/":
 		m.filtering = true
 	case "z":
