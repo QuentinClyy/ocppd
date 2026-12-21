@@ -1,3 +1,4 @@
+use crate::clients::hub::Control;
 use crate::csms::link::{self, Order};
 use crate::csms::protocol::{Protocol, Version};
 use crate::shell::identity::Identities;
@@ -104,11 +105,23 @@ pub fn parse(line: &str) -> Result<Command, Rejection> {
     command.map_err(|err| Rejection::new(name.as_deref(), station.as_deref(), err.to_string()))
 }
 
-pub fn remove(command: &Remove, stations: &mut Stations) -> Result<(), Rejection> {
+pub async fn remove(
+    command: &Remove,
+    stations: &mut Stations,
+    control: &UnboundedSender<Control>,
+) -> Result<(), Rejection> {
     let running = stations
         .remove(&command.station)
         .ok_or_else(|| Rejection::new(Some("remove"), Some(&command.station), "unknown station"))?;
     running.task.abort();
+    let _ = running.task.await;
+    let (done, forgotten) = oneshot::channel();
+    if control
+        .send(Control::Forget(command.station.clone(), done))
+        .is_ok()
+    {
+        let _ = forgotten.await;
+    }
     Ok(())
 }
 
