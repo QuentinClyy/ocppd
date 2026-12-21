@@ -289,3 +289,22 @@ fn given_ev_with_four_onboard_phases_when_plugged_in_then_rejected_and_nothing_p
     assert_eq!(events, intent_rejected(Some(1), "ac_phases must be 1 to 3"));
     assert!(csms.sent.is_empty());
 }
+
+#[test]
+fn given_charging_ev_when_the_same_tag_swiped_then_stopped_locally() {
+    let mut csms = Csms::charging(0, EvSpec::default());
+
+    csms.intent(MINUTE, authorize("TAG1"));
+
+    assert_eq!(csms.sent("StopTransaction")[0]["reason"], "Local");
+}
+
+#[test]
+fn given_charging_ev_when_another_tag_swiped_then_rejected_as_transaction_in_progress() {
+    let mut csms = Csms::charging(0, EvSpec::default());
+
+    let events = rejected(&mut csms, authorize("TAG2"));
+
+    assert_eq!(events, intent_rejected(Some(1), "transaction in progress"));
+    assert!(csms.sent("StopTransaction").is_empty());
+}
