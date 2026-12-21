@@ -140,7 +140,7 @@ impl ChargePoint {
             }),
             "GetLocalListVersion" => answer(payload, |_: GetLocalListVersionRequest| {
                 GetLocalListVersionResponse {
-                    list_version: self.local_list.version(),
+                    list_version: self.local_list_version(),
                 }
             }),
             "SetChargingProfile" => answer(payload, |request: SetChargingProfileRequest| {
