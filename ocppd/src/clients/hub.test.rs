@@ -2,6 +2,7 @@ use super::*;
 use ocppd_core::api::event::{Kind, LinkEvent};
 use ocppd_core::protocol::v16::event::EventKind;
 use tokio::sync::mpsc::unbounded_channel;
+use tokio::sync::oneshot;
 
 fn connected(station: &str, at: u64) -> Event {
     Event {
@@ -35,6 +36,14 @@ async fn settle() {
     for _ in 0..10 {
         tokio::task::yield_now().await;
     }
+}
+
+async fn forget(hub: &Hub, station: &str) {
+    let (done, forgotten) = oneshot::channel();
+    hub.control
+        .send(Control::Forget(station.into(), done))
+        .unwrap();
+    forgotten.await.unwrap();
 }
 
 fn attach(hub: &Hub) -> UnboundedReceiver<String> {
@@ -93,7 +102,7 @@ async fn given_a_forgotten_station_when_a_client_attaches_then_its_snapshot_leav
     hub.events.send(connected("CP1", 1)).unwrap();
     hub.events.send(connected("CP2", 2)).unwrap();
     settle().await;
-    hub.control.send(Control::Forget("CP1".into())).unwrap();
+    forget(&hub, "CP1").await;
 
     let mut lines = attach(&hub);
     settle().await;
@@ -101,4 +110,22 @@ async fn given_a_forgotten_station_when_a_client_attaches_then_its_snapshot_leav
     let snapshot = drain(&mut lines);
     assert_eq!(snapshot.len(), 1);
     assert!(snapshot[0].contains("CP2"));
+}
+
+#[tokio::test]
+async fn given_events_queued_before_a_forget_when_it_is_handled_then_the_station_is_still_left_out()
+{
+    let hub = hub();
+    for at in 0..50 {
+        hub.events.send(connected("CP1", at)).unwrap();
+    }
+
+    forget(&hub, "CP1").await;
+    hub.events.send(connected("CP1", 99)).unwrap();
+    let mut lines = attach(&hub);
+    settle().await;
+
+    let snapshot = drain(&mut lines);
+    assert_eq!(snapshot.len(), 1);
+    assert!(snapshot[0].contains("\"at\":99"));
 }

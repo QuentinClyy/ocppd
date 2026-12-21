@@ -260,8 +260,7 @@ async fn given_a_booted_station_when_shutdown_is_sent_then_it_closes_its_websock
 }
 
 #[tokio::test]
-async fn given_a_removed_station_when_the_same_id_is_spawned_again_then_it_runs_and_nothing_is_rejected()
- {
+async fn given_a_removed_station_when_spawned_again_then_it_is_accepted() {
     let daemon = daemon("respawn", "ws://127.0.0.1:1").await;
     let mut asking = connect(&daemon).await;
     asking.until("daemon").await;
@@ -281,4 +280,7 @@ async fn given_a_removed_station_when_the_same_id_is_spawned_again_then_it_runs_
             break;
         }
     }
+    let mut late = connect(&daemon).await;
+    late.until("daemon").await;
+    assert_eq!(late.until("connect_failed").await["station"], "CP1");
 }
