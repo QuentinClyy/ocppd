@@ -34,7 +34,10 @@ impl ChargePoint {
 
     pub(crate) fn power_cut(&mut self, out: &mut Vec<Output>, now: u64) {
         self.stop_all(out, now, Reason::PowerLoss);
-        self.resetting = Some(ResetType::Soft);
+        self.resetting = Some(match self.backup_power {
+            true => ResetType::Soft,
+            false => ResetType::Hard,
+        });
     }
 
     pub(crate) fn shut_down(&mut self, out: &mut Vec<Output>, now: u64) {

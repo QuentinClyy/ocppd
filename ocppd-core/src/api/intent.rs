@@ -45,6 +45,9 @@ pub enum Intent {
         key: String,
         value: String,
     },
+    BackupPower {
+        backup: bool,
+    },
 }
 
 impl Intent {
@@ -57,7 +60,8 @@ impl Intent {
             | Intent::SetCsms { .. }
             | Intent::Shutdown
             | Intent::FailTransfer { .. }
-            | Intent::Configure { .. } => None,
+            | Intent::Configure { .. }
+            | Intent::BackupPower { .. } => None,
             Intent::PlugIn { connector, .. }
             | Intent::Stop { connector }
             | Intent::Unplug { connector }
