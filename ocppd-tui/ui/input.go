@@ -14,6 +14,8 @@ func (m Model) typeIn(msg tea.Msg) (Model, tea.Cmd, bool) {
 		m, cmd = m.updateForm(msg)
 	case m.filtering:
 		m, cmd = m.updateFilter(msg)
+	case m.actions != nil:
+		m, cmd = m.updateActions(msg)
 	case m.details != nil:
 		m, cmd = m.updateDetails(msg)
 	default:
@@ -24,7 +26,7 @@ func (m Model) typeIn(msg tea.Msg) (Model, tea.Cmd, bool) {
 
 func (m Model) key(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	key := msg.String()
-	m.copied = 0
+	m.notice = ""
 	switch {
 	case key == "ctrl+c":
 		return m, tea.Quit
@@ -83,9 +85,8 @@ func (m Model) fleetKey(key string) (Model, tea.Cmd) {
 		return m.openDetails(), nil
 	case "d":
 		return m.askRemoval(at.Station)
-	case "o":
-		r, _ := m.selected()
-		return m.sendLine(command.Link(at.Station, m.fleet.Stations[r.station].Held)), nil
+	case "x":
+		return m.openActions(at), nil
 	case "a", "P":
 		switch {
 		case at.Connector == 0:
@@ -94,7 +95,7 @@ func (m Model) fleetKey(key string) (Model, tea.Cmd) {
 			return m.ask(form.IDTag(at))
 		}
 		return m.ask(form.Plug(at))
-	case "p", "s", "u", "f", "c", "x":
+	case "p", "s", "u":
 		line, ok := command.Driver(key, at)
 		if !ok {
 			return m.open(), nil

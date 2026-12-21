@@ -45,8 +45,8 @@ func Test_given_a_selection_when_y_then_the_lines_are_copied_oldest_first(t *tes
 
 	m, cmd := pressCmd(m, "y")
 
-	if cmd == nil || fmt.Sprint(cmd()) != "line 46\nline 47\nline 48" || m.isSelecting || m.copied != 3 {
-		t.Fatalf("got visual %v, copied %d", m.isSelecting, m.copied)
+	if cmd == nil || fmt.Sprint(cmd()) != "line 46\nline 47\nline 48" || m.isSelecting || m.notice != "3 lines copied" {
+		t.Fatalf("got visual %v, notice %q", m.isSelecting, m.notice)
 	}
 }
 

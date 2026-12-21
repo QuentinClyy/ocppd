@@ -9,7 +9,7 @@ import (
 
 func (m Model) ask(f *form.Form) (Model, tea.Cmd) {
 	m.form = f
-	return m, f.Init(m.width, m.height-footerRows)
+	return m, f.Init(m.formSize())
 }
 
 func (m Model) updateForm(msg tea.Msg) (Model, tea.Cmd) {

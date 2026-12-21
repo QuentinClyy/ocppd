@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/fleet"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ocppd"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/form"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/station"
@@ -29,7 +30,7 @@ type Model struct {
 	logCursor   int
 	logAnchor   int
 	isSelecting bool
-	copied      int
+	notice      string
 	help        bool
 	helpTop     int
 	focus       pane
@@ -43,6 +44,7 @@ type Model struct {
 	form        *form.Form
 	accept      func(Model) Model
 	details     *station.Screen
+	actions     *actions.Menu
 	stopping    bool
 	lost        bool
 	width       int
@@ -73,7 +75,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		if m.form != nil {
-			return m, m.form.Resize(m.width, m.height-footerRows)
+			return m, m.form.Resize(m.formSize())
 		}
 	case tea.ForegroundColorMsg:
 		m.foreground = msg.Color
@@ -124,6 +126,7 @@ func (m Model) adapt() {
 
 func (m Model) sendLine(line string) Model {
 	if err := m.send(line); err != nil {
+		m.notice = ""
 		m = m.addLog(entry{text: "send: " + err.Error()})
 	}
 	return m
@@ -137,7 +140,7 @@ func (m Model) View() tea.View {
 }
 
 func (m Model) overlaid() bool {
-	return m.help || m.form != nil || m.details != nil
+	return m.help || m.form != nil || m.details != nil || m.actions != nil
 }
 
 func (m Model) outdated() bool {

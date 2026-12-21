@@ -27,6 +27,9 @@ func theme(isDark bool) *huh.Styles {
 	t.Focused.ErrorMessage = indent.Inherit(draw.Bad)
 	t.Focused.FocusedButton = chip(draw.Tag)
 	t.Focused.BlurredButton = chip(draw.Dim)
+	t.Focused.SelectSelector = draw.Accent.SetString("● ")
+	t.Focused.SelectedOption = draw.Plain
+	t.Focused.UnselectedOption = draw.Dim
 	t.Focused.TextInput.Prompt = draw.Accent
 	t.Focused.TextInput.Placeholder = draw.Dim
 

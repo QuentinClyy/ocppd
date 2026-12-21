@@ -1,29 +1,62 @@
 package command
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"fmt"
+)
 
 type Target struct {
 	Station   string
 	Connector int
 }
 
+func (t Target) String() string {
+	if t.Connector == 0 {
+		return t.Station
+	}
+	return fmt.Sprintf("%s · connector %d", t.Station, t.Connector)
+}
+
 var connectorCommands = map[string]string{
 	"p": "plug_in",
 	"s": "stop",
 	"u": "unplug",
-	"f": "fault",
-	"c": "clear_fault",
 }
 
 func Driver(key string, at Target) (string, bool) {
-	if key == "x" {
-		return Encode(map[string]any{"command": "power_cut", "station": at.Station}), true
-	}
 	name, ok := connectorCommands[key]
 	if !ok || at.Connector == 0 {
 		return "", false
 	}
-	return Encode(map[string]any{"command": name, "station": at.Station, "connector": at.Connector}), true
+	return on(at, name), true
+}
+
+func on(at Target, name string) string {
+	return Encode(map[string]any{"command": name, "station": at.Station, "connector": at.Connector})
+}
+
+func Fault(at Target) string {
+	return on(at, "fault")
+}
+
+func ClearFault(at Target) string {
+	return on(at, "clear_fault")
+}
+
+func BreakLock(at Target) string {
+	return on(at, "lock_failure")
+}
+
+func PowerCut(station string) string {
+	return Encode(map[string]any{"command": "power_cut", "station": station})
+}
+
+func BackupPower(station string, hasBackup bool) string {
+	return Encode(map[string]any{"command": "backup_power", "station": station, "backup": hasBackup})
+}
+
+func FailTransfer(station, stage string) string {
+	return Encode(map[string]any{"command": "fail_transfer", "station": station, "stage": stage})
 }
 
 func Link(station string, held bool) string {

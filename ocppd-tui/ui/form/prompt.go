@@ -1,7 +1,6 @@
 package form
 
 import (
-	"fmt"
 	"strings"
 
 	"charm.land/huh/v2"
@@ -12,7 +11,7 @@ import (
 func IDTag(at command.Target) *Form {
 	var tag string
 	page := newStep("", huh.NewInput().Value(&tag))
-	page.group.Title("id tag" + draw.Dim.Render(fmt.Sprintf("  %s · connector %d", at.Station, at.Connector)))
+	page.group.Title("id tag" + draw.Dim.Render("  "+at.String()))
 	f := &Form{
 		steps: []step{page},
 		enter: "present",
@@ -40,8 +39,5 @@ func Confirm(question, detail, line string) *Form {
 			return line
 		},
 	}
-	keys := keyMap()
-	keys.Confirm.Accept.SetEnabled(true)
-	keys.Confirm.Reject.SetEnabled(true)
-	return f.build(keys)
+	return f.build(yesNoKeyMap())
 }

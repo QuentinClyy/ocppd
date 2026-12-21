@@ -88,13 +88,13 @@ func Test_given_a_scrolled_log_focused_when_G_then_it_follows_the_tail(t *testin
 	}
 }
 
-func Test_given_the_log_focused_when_x_then_no_power_cut_is_sent(t *testing.T) {
+func Test_given_the_log_focused_when_x_then_no_actions_open(t *testing.T) {
 	m, sent := recording()
 	m = press(sized(m, 80, 24), "ctrl+j")
 
-	press(m, "x")
+	m = press(m, "x")
 
-	if len(*sent) != 0 {
+	if m.actions != nil || len(*sent) != 0 {
 		t.Fatalf("got %v", *sent)
 	}
 }

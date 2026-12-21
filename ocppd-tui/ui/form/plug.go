@@ -1,8 +1,6 @@
 package form
 
 import (
-	"fmt"
-
 	"charm.land/huh/v2"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/command"
 )
@@ -17,7 +15,7 @@ func Plug(at command.Target) *Form {
 	page.group.Title("Describe the EV").Description(defaultsHint)
 	f := &Form{
 		title:   "plug in",
-		subject: fmt.Sprintf("%s · connector %d", at.Station, at.Connector),
+		subject: at.String(),
 		steps:   []step{page},
 		enter:   "plug in",
 		skip:    "plug in",

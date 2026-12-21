@@ -15,7 +15,7 @@ func Follow(top, cursor, rows, total int) int {
 
 func Window[T any](lines []T, top, height int) []T {
 	top = min(top, len(lines))
-	return lines[top:min(top+height, len(lines))]
+	return lines[top:min(top+max(height, 0), len(lines))]
 }
 
 func Fill(lines []string, height int) []string {

@@ -34,7 +34,9 @@ func (m Model) screen(rows int) []string {
 	switch {
 	case m.help:
 		return m.helpScreen(rows)
-	case m.form != nil && !m.asks():
+	case m.actions != nil && m.details != nil:
+		return m.detailsWithActions(rows)
+	case m.form != nil && !m.asks() && m.actions == nil:
 		return m.form.Lines()
 	case m.details != nil:
 		return m.detailsScreen(rows)
@@ -76,13 +78,16 @@ func (m Model) paneLines(a area) []string {
 	if a.pane == fleetPane {
 		return m.fleetPane(a)
 	}
+	if m.actions != nil {
+		return m.actionsPanel(a.width, a.height)
+	}
 	return m.logPane(a)
 }
 
 func (m Model) bar() string {
 	switch {
-	case m.copied > 0:
-		return "  " + draw.Good.Render("✔ ") + draw.Plural(m.copied, "line") + " copied"
+	case m.notice != "":
+		return "  " + draw.Good.Render("✔ ") + m.notice
 	case m.form != nil:
 		return m.form.Hints()
 	case m.help:
@@ -90,6 +95,9 @@ func (m Model) bar() string {
 	case m.filtering:
 		return "  " + draw.Accent.Render("/") + m.filters[m.focus].View() + "  " +
 			draw.Hints(draw.Hint{Keys: "enter", Action: "keep"}, draw.Hint{Keys: "esc", Action: "clear"})
+	case m.actions != nil:
+		return draw.Hints(draw.Hint{Keys: "j k", Action: "move"}, draw.Hint{Keys: "enter", Action: "run, or press the letter"},
+			draw.Hint{Keys: "esc", Action: "close"})
 	case m.details != nil:
 		return m.details.KeyBar(m.width)
 	case m.isSelecting:

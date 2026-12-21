@@ -70,6 +70,8 @@ func summary(s fleet.Station) (string, lipgloss.Style) {
 		}
 	}
 	switch {
+	case s.Faulted:
+		return "station fault", draw.Bad
 	case faulted > 0:
 		return fmt.Sprintf("%d faulted", faulted), draw.Bad
 	case charging > 0:
@@ -106,6 +108,9 @@ func (m Model) totals() string {
 			down++
 		case "off":
 			off++
+		}
+		if s.Faulted {
+			faulted++
 		}
 		for _, c := range s.Connectors {
 			if isCharging(c) {

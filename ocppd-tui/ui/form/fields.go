@@ -16,6 +16,14 @@ func keyMap() *huh.KeyMap {
 	keys := huh.NewDefaultKeyMap()
 	keys.Confirm.Accept.SetEnabled(false)
 	keys.Confirm.Reject.SetEnabled(false)
+	keys.Select.Filter.SetEnabled(false)
+	return keys
+}
+
+func yesNoKeyMap() *huh.KeyMap {
+	keys := keyMap()
+	keys.Confirm.Accept.SetEnabled(true)
+	keys.Confirm.Reject.SetEnabled(true)
 	return keys
 }
 

@@ -22,10 +22,11 @@ type Screen struct {
 }
 
 type Result struct {
-	Screen *Screen
-	Send   []string
-	Form   *form.Form
-	Cmd    tea.Cmd
+	Screen  *Screen
+	Send    []string
+	Form    *form.Form
+	Actions *command.Target
+	Cmd     tea.Cmd
 }
 
 func Open(id string, connector int) (Screen, string) {
@@ -72,8 +73,8 @@ func (p Screen) detailsKey(key string, s fleet.Station, rows int) Result {
 		at.Connector = s.Connectors[min(p.connector, last)].ID
 	}
 	switch key {
-	case "o":
-		return Result{Screen: &p, Send: []string{command.Link(s.ID, s.Held)}}
+	case "x":
+		return Result{Screen: &p, Actions: &at}
 	case "a":
 		if at.Connector > 0 {
 			return Result{Screen: &p, Form: form.IDTag(at)}

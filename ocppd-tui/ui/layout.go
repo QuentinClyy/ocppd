@@ -1,5 +1,7 @@
 package ui
 
+import "github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
+
 type pane int
 
 const (
@@ -32,7 +34,7 @@ type layout struct {
 
 func (m Model) layout() layout {
 	l := m.split()
-	if !m.zoomed {
+	if !m.zoomed || m.actions != nil {
 		return l
 	}
 	return layout{side: l.side, areas: []area{{pane: m.focus, y: bodyY, width: m.width, height: m.bodyRows()}}}
@@ -51,6 +53,9 @@ func (m Model) split() layout {
 	fallback := min(len(m.visibleRows()), max(available*2/3, 1), available)
 	low := min(minPaneRows, available)
 	fleetRows := between(m.bottomRows, fallback, low, max(available-minPaneRows, low))
+	if m.actions != nil {
+		fleetRows = min(fleetRows, max(available+headRows(logPane)-actions.Rows, low))
+	}
 	return layout{areas: []area{
 		{pane: fleetPane, y: bodyY, width: m.width, height: headRows(fleetPane) + fleetRows},
 		{pane: logPane, y: bodyY + headRows(fleetPane) + fleetRows + dividerRows, width: m.width, height: headRows(logPane) + available - fleetRows},

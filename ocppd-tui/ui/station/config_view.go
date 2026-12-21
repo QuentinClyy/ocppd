@@ -9,7 +9,7 @@ import (
 const (
 	keyWidth    = 40
 	keyRows     = 4
-	readOnlyTip = "grey keys are read-only while the station is up · take it offline (o in details) to edit them"
+	readOnlyTip = "grey keys are read-only while the station is up · x, then o in details takes it offline"
 )
 
 func (p Screen) configLines(c Context) []string {

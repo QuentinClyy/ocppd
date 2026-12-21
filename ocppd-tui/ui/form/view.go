@@ -55,10 +55,15 @@ func (f *Form) Hints() string {
 	switch f.form.GetFocusedField().(type) {
 	case *huh.Confirm:
 		hints = append(hints, draw.Hint{Keys: "h l", Action: "choose"})
+	case *huh.Select[string]:
+		hints = append(hints, draw.Hint{Keys: "j k", Action: "choose"})
 	case *huh.Text:
 		hints = append(hints, draw.Hint{Keys: "^j", Action: "new line"})
 	}
 	enter := "next"
+	if f.isNested {
+		enter = "run"
+	}
 	if f.isLast() && (f.IsPrompt() || len(f.steps) > 1) {
 		enter = f.enter
 	}
@@ -72,7 +77,7 @@ func (f *Form) Hints() string {
 	if f.skip != "" && (len(f.steps) == 1 || !f.isLast()) {
 		hints = append(hints, draw.Hint{Keys: "^s", Action: f.skip})
 	}
-	if f.at() == 0 {
+	if f.at() == 0 && !f.isNested {
 		return draw.Hints(append(hints, draw.Hint{Keys: "esc", Action: "close"})...)
 	}
 	return draw.Hints(append(hints, draw.Hint{Keys: "esc", Action: "back"}, draw.Hint{Keys: "esc esc", Action: "close"})...)

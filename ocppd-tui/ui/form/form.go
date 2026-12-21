@@ -26,16 +26,17 @@ func newStep(name string, fields ...huh.Field) step {
 }
 
 type Form struct {
-	title   string
-	subject string
-	steps   []step
-	form    *huh.Form
-	enter   string
-	skip    string
-	line    func() string
-	width   int
-	escaped time.Time
-	closed  bool
+	title    string
+	subject  string
+	steps    []step
+	form     *huh.Form
+	enter    string
+	skip     string
+	line     func() string
+	width    int
+	escaped  time.Time
+	isNested bool
+	closed   bool
 }
 
 func (f *Form) build(keys *huh.KeyMap) *Form {

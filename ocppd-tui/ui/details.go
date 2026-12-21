@@ -20,12 +20,7 @@ func (m Model) openDetails() Model {
 }
 
 func (m Model) detailed() (fleet.Station, bool) {
-	for _, s := range m.fleet.Stations {
-		if s.ID == m.details.ID() {
-			return s, true
-		}
-	}
-	return fleet.Station{}, false
+	return m.station(m.details.ID())
 }
 
 func (m Model) updateDetails(msg tea.Msg) (Model, tea.Cmd) {
@@ -38,6 +33,9 @@ func (m Model) updateDetails(msg tea.Msg) (Model, tea.Cmd) {
 	m.details = r.Screen
 	for _, line := range r.Send {
 		m = m.sendLine(line)
+	}
+	if r.Actions != nil {
+		return m.openActions(*r.Actions), nil
 	}
 	if r.Form != nil {
 		return m.ask(r.Form)

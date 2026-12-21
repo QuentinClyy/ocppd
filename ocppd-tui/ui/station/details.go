@@ -52,6 +52,9 @@ func state(c Context) string {
 		draw.StatusStyle(s.Link).Render(draw.Dash(s.Link)),
 		draw.StatusStyle(s.Boot).Render(draw.Dash(s.Boot)),
 	}
+	if s.Faulted {
+		parts = append(parts, draw.Bad.Render("station fault"))
+	}
 	if s.Since != 0 {
 		parts = append(parts, draw.Dim.Render("since ")+time.UnixMilli(s.Since).In(c.Zone).Format("15:04:05"))
 	}

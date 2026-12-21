@@ -19,10 +19,7 @@ var paneBindings = map[pane][]draw.Binding{
 		{Group: "driver", Keys: "a", Help: "present an id tag", Bar: "tag"},
 		{Group: "driver", Keys: "s", Help: "stop the transaction", Bar: "stop"},
 		{Group: "driver", Keys: "u", Help: "unplug", Bar: "unplug"},
-		{Group: "driver", Keys: "f", Help: "fault the connector"},
-		{Group: "driver", Keys: "c", Help: "clear the fault"},
-		{Group: "driver", Keys: "x", Help: "power cut, then reboot"},
-		{Group: "driver", Keys: "o", Help: "take offline / bring online"},
+		{Group: "driver", Keys: "x", Help: "faults, offline, power cut and more", Bar: "actions"},
 		{Group: "driver", Keys: "d", Help: "remove the station"},
 	},
 	logPane: {

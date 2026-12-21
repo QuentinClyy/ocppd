@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 )
 
 func (m Model) clampLog(offset int) int {
@@ -36,6 +37,10 @@ func (m Model) selection() (int, int) {
 	return min(m.logAnchor, m.logCursor), max(m.logAnchor, m.logCursor)
 }
 
+func copied(lines int) string {
+	return draw.Plural(lines, "line") + " copied"
+}
+
 func (m Model) copyLines(newest, oldest int) (Model, tea.Cmd) {
 	log := m.shownLog()
 	oldest = min(oldest, len(log)-1)
@@ -46,6 +51,6 @@ func (m Model) copyLines(newest, oldest int) (Model, tea.Cmd) {
 	for _, e := range log[len(log)-1-oldest : len(log)-newest] {
 		lines = append(lines, e.line())
 	}
-	m.isSelecting, m.copied = false, len(lines)
+	m.isSelecting, m.notice = false, copied(len(lines))
 	return m, tea.SetClipboard(strings.Join(lines, "\n"))
 }

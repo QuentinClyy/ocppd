@@ -28,7 +28,7 @@ func (m Model) press(msg tea.MouseClickMsg) Model {
 	if msg.Button != tea.MouseLeft {
 		return m
 	}
-	m.copied = 0
+	m.notice = ""
 	at := point{msg.X, msg.Y}
 	l := m.layout()
 	switch a, ok := l.at(msg.X, msg.Y); {
@@ -69,7 +69,7 @@ func (m Model) lift() (Model, tea.Cmd) {
 	if text == "" {
 		return m, nil
 	}
-	m.copied = end.y - start.y + 1
+	m.notice = copied(end.y - start.y + 1)
 	return m, tea.SetClipboard(text)
 }
 

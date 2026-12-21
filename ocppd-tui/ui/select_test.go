@@ -62,8 +62,8 @@ func Test_given_the_log_when_dragged_across_lines_then_the_text_is_copied_and_th
 	m = dragTo(m, 30, logY+1)
 	m, cmd := releaseCmd(m)
 
-	if cmd == nil || m.copied != 2 || m.logCursor != before || m.sel.live {
-		t.Fatalf("cmd %v, copied %d, cursor %d, live %v", cmd, m.copied, m.logCursor, m.sel.live)
+	if cmd == nil || m.notice != "2 lines copied" || m.logCursor != before || m.sel.live {
+		t.Fatalf("cmd %v, notice %q, cursor %d, live %v", cmd, m.notice, m.logCursor, m.sel.live)
 	}
 }
 
