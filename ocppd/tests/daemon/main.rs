@@ -3,6 +3,7 @@ mod harness;
 use futures_util::StreamExt;
 use harness::{
     answer_until_closed, bounded, client, connect, daemon, fake_csms, ocpp16, tcp_daemon,
+    unconfigured,
 };
 use std::time::Duration;
 use tokio::net::TcpStream;
@@ -283,4 +284,90 @@ async fn given_a_removed_station_when_spawned_again_then_it_is_accepted() {
     let mut late = connect(&daemon).await;
     late.until("daemon").await;
     assert_eq!(late.until("connect_failed").await["station"], "CP1");
+}
+
+#[tokio::test]
+async fn given_no_csms_when_one_is_set_then_it_is_saved_every_client_is_told_and_new_stations_use_it()
+ {
+    let config = std::env::temp_dir().join(format!("ocppd-config-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&config);
+    let daemon = unconfigured("set-csms", &config).await;
+    let mut setting = connect(&daemon).await;
+    let mut other = connect(&daemon).await;
+    assert_eq!(setting.until("daemon").await["csms"], "");
+    other.until("daemon").await;
+
+    setting
+        .send(r#"{"command":"spawn","stations":[{"id":"CP1"}],"connect":false}"#)
+        .await;
+    let refused = setting.until("command_rejected").await;
+    setting
+        .send(r#"{"command":"set_csms","url":{"ws":"ws://127.0.0.1:1/ocpp/{ocpp}","wss":"wss://csms.example/{ocpp}/"}}"#)
+        .await;
+    let told = other.until("daemon").await;
+    setting
+        .send(r#"{"command":"spawn","stations":[{"id":"CP1"}],"connect":false}"#)
+        .await;
+    setting.send(r#"{"command":"spawn","stations":[{"id":"CP2","password":"secret-password"}],"connect":false,"configuration":{"SecurityProfile":"2"}}"#).await;
+    setting
+        .send(r#"{"command":"describe","station":"CP1"}"#)
+        .await;
+    let plain = setting.until("station_described").await;
+    setting
+        .send(r#"{"command":"describe","station":"CP2"}"#)
+        .await;
+    let secure = setting.until("station_described").await;
+    drop(daemon);
+    let restarted = unconfigured("set-csms-again", &config).await;
+    let mut later = connect(&restarted).await;
+    let remembered = later.until("daemon").await;
+    let _ = std::fs::remove_dir_all(&config);
+
+    assert!(
+        refused["reason"]
+            .as_str()
+            .unwrap()
+            .starts_with("no csms address yet"),
+        "{refused}"
+    );
+    assert_eq!(
+        (&told["csms"], &told["wss"]),
+        (
+            &"ws://127.0.0.1:1/ocpp/{ocpp}".into(),
+            &"wss://csms.example/{ocpp}".into()
+        )
+    );
+    assert_eq!(plain["csms"], "ws://127.0.0.1:1/ocpp/1.6/CP1");
+    assert_eq!(secure["csms"], "wss://csms.example/1.6/CP2");
+    assert_eq!(remembered["csms"], told["csms"]);
+    assert_eq!(remembered["wss"], told["wss"]);
+}
+
+#[tokio::test]
+async fn given_a_station_when_its_csms_is_set_offline_then_it_uses_the_new_pair() {
+    let daemon = daemon("station-csms", "ws://127.0.0.1:1").await;
+    let mut client = connect(&daemon).await;
+    client.until("daemon").await;
+    client.send(r#"{"command":"spawn","stations":[{"id":"CP1","password":"secret-password"}],"connect":false,"configuration":{"SecurityProfile":"2"}}"#).await;
+
+    client
+        .send(r#"{"command":"set_csms","station":"CP1","url":{"ws":"ws://a/{ocpp}","wss":"wss://b/{ocpp}"}}"#)
+        .await;
+    client
+        .send(r#"{"command":"describe","station":"CP1"}"#)
+        .await;
+    let described = client.until("station_described").await;
+    client
+        .send(r#"{"command":"set_csms","station":"CP1","url":"http://a"}"#)
+        .await;
+    let refused = client.until("command_rejected").await;
+
+    assert_eq!(described["csms"], "wss://b/1.6/CP1");
+    assert!(
+        refused["reason"]
+            .as_str()
+            .unwrap()
+            .contains("http://a is not a ws:// or wss:// url"),
+        "{refused}"
+    );
 }

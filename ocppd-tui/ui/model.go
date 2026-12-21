@@ -16,6 +16,7 @@ import (
 
 type Model struct {
 	csms        string
+	wss         string
 	expected    string
 	daemon      string
 	send        func(string) error
@@ -99,8 +100,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.lift()
 	case ocppd.EventMsg:
 		if g, ok := parseGreeting(string(msg)); ok {
-			m.csms, m.daemon = g.Csms, g.Version
-			return m, nil
+			return m.greet(g)
 		}
 		m = m.observe(string(msg))
 		if station.IsDescription(string(msg)) {

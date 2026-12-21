@@ -12,6 +12,7 @@ type textField struct {
 	*huh.Input
 	label     string
 	hint      string
+	hintOf    func() string
 	value     *string
 	isFocused bool
 	isInline  bool
@@ -20,6 +21,12 @@ type textField struct {
 func input(label, hint string, value *string) *textField {
 	inner := huh.NewInput().Title(draw.Pad(label, labelWidth)).Placeholder(hint).Value(value).Inline(true)
 	return &textField{Input: inner, label: label, hint: hint, value: value}
+}
+
+func (t *textField) derived(hint func() string, bindings any) *textField {
+	t.hintOf = hint
+	t.Input.PlaceholderFunc(hint, bindings)
+	return t
 }
 
 func (t *textField) validated(check func(string) error) *textField {
@@ -53,7 +60,9 @@ func (t *textField) View() string {
 		return t.Input.View()
 	}
 	value := *t.value
-	if value == "" {
+	if value == "" && t.hintOf != nil {
+		value = draw.Dim.Render(t.hintOf())
+	} else if value == "" {
 		value = draw.Dim.Render(t.hint)
 	}
 	if t.isInline {

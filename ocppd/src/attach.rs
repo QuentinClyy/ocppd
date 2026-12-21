@@ -1,3 +1,4 @@
+use crate::csms::address::Csms;
 use std::fs::{self, OpenOptions};
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
@@ -27,7 +28,7 @@ pub fn log_file(env: impl Fn(&str) -> Option<String>) -> PathBuf {
     state.join("ocppd/ocppd.log")
 }
 
-pub fn ensure(socket: &Path, csms: &str, ocppd: &Path, log: &Path) -> Result<(), String> {
+pub fn ensure(socket: &Path, csms: Option<&Csms>, ocppd: &Path, log: &Path) -> Result<(), String> {
     if UnixStream::connect(socket).is_ok() {
         return Ok(());
     }
@@ -40,8 +41,13 @@ pub fn ensure(socket: &Path, csms: &str, ocppd: &Path, log: &Path) -> Result<(),
         .append(true)
         .open(log)
         .map_err(unwritable)?;
+    let urls = csms.into_iter().flat_map(|csms| [&csms.ws, &csms.wss]);
+    let flags = urls
+        .filter(|url| !url.is_empty())
+        .flat_map(|url| ["--csms", url]);
     Command::new(ocppd)
-        .args(["--csms", csms, "--listen"])
+        .args(flags)
+        .arg("--listen")
         .arg(format!("unix:{}", socket.display()))
         .stdin(Stdio::null())
         .stdout(Stdio::null())

@@ -202,3 +202,37 @@ func Test_given_the_daemon_line_when_received_then_the_header_shows_its_url_and_
 		t.Fatalf("csms %q, log %v", m.csms, m.log)
 	}
 }
+
+func Test_given_a_daemon_without_a_csms_when_it_greets_then_the_csms_screen_opens(t *testing.T) {
+	m, _ := recording()
+	m = sized(m, 100, 30)
+
+	next, _ := m.Update(ocppd.EventMsg(`{"kind":"daemon","csms":"","wss":"","version":"0.2.0"}`))
+
+	if text := strings.Join(screen(next.(Model), 100, 30), "\n"); !strings.Contains(text, "What is the address of the CSMS?") {
+		t.Fatalf("got\n%s", text)
+	}
+}
+
+func Test_given_a_csms_saved_when_the_daemon_greets_again_then_the_header_shows_both_and_the_bar_says_so(t *testing.T) {
+	m, _ := recording()
+	next, _ := m.Update(ocppd.EventMsg(`{"kind":"daemon","csms":"ws://a","wss":"","version":"0.2.0"}`))
+
+	next, _ = next.(Model).Update(ocppd.EventMsg(`{"kind":"daemon","csms":"ws://a","wss":"wss://b","version":"0.2.0"}`))
+
+	m = next.(Model)
+	if header := screen(m, 100, 24)[0]; !strings.Contains(header, "ws://a · wss://b") || !strings.Contains(m.bar(), "csms saved") {
+		t.Fatalf("header %q, bar %q", header, m.bar())
+	}
+}
+
+func Test_given_the_fleet_when_S_then_the_csms_screen_opens_with_the_daemon_address(t *testing.T) {
+	m, _ := recording()
+	next, _ := sized(m, 100, 30).Update(ocppd.EventMsg(`{"kind":"daemon","csms":"ws://a","wss":"","version":"0.2.0"}`))
+
+	m = press(next.(Model), "S")
+
+	if text := strings.Join(screen(m, 100, 30), "\n"); !strings.Contains(text, "wss://a/CP1") {
+		t.Fatalf("got\n%s", text)
+	}
+}

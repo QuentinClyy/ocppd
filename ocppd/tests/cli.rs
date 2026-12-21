@@ -5,6 +5,7 @@ fn ocppd(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_ocppd"))
         .args(args)
         .env_remove("OCPPD_CSMS")
+        .env("XDG_CONFIG_HOME", "/nonexistent")
         .output()
         .unwrap()
 }
@@ -81,14 +82,18 @@ fn given_help_flag_when_run_then_help_on_stdout_and_exit_0() {
 }
 
 #[test]
-fn given_no_csms_when_run_then_usage_on_stderr_and_the_described_usage_exit_code() {
+fn given_a_csms_that_is_not_a_websocket_when_run_then_usage_on_stderr_and_the_described_usage_exit_code()
+ {
     let usage_code = description()["command"]["exitCodes"][2]["code"].clone();
 
-    let output = ocppd(&[]);
+    let output = ocppd(&["--csms", "http://localhost:1"]);
 
     assert_eq!(Value::from(output.status.code().unwrap()), usage_code);
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert!(stderr.contains("usage: ocppd --csms <url>"), "{stderr}");
+    assert!(
+        stderr.contains("usage: ocppd [--csms <url>]..."),
+        "{stderr}"
+    );
     assert!(output.stdout.is_empty());
 }
 

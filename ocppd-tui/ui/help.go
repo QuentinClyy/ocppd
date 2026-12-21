@@ -11,7 +11,7 @@ func (m Model) helpLines() []string {
 	if m.details != nil {
 		return draw.HelpLines(m.details.Bindings(), nil, m.width)
 	}
-	return draw.HelpLines(paneBindings[m.focus], globalBindings, m.width)
+	return draw.HelpLines(shownBindings(m.focus), globalBindings, m.width)
 }
 
 func (m Model) helpScreen(rows int) []string {
