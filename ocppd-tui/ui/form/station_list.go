@@ -13,7 +13,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-const listChrome = 9
+const listChrome = 7
 
 type listed struct {
 	ID       string `json:"id"`

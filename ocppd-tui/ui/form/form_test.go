@@ -152,7 +152,7 @@ func Test_given_more_stations_than_rows_when_listed_then_the_newest_and_the_inpu
 	typeIn(f, "CP10")
 
 	text := shown(f)
-	for _, want := range []string{"CP9", "> CP10", "9 stations"} {
+	for _, want := range []string{"CP7", "CP9", "> CP10", "9 stations"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("no %q in\n%s", want, text)
 		}

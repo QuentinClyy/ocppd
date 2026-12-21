@@ -65,7 +65,7 @@ func (s *spawn) numbered() step {
 func (s *spawn) listing() step {
 	page := newStep("stations", newStationList(&s.Stations))
 	page.group.Title("Which stations?").
-		Description("an id, then a password if it has one, enter on an empty line goes on\n").
+		Description("an id, or an id and its password separated by a space: CP1 secret\nenter on an empty line goes on\n").
 		WithHideFunc(func() bool { return s.IsNumbered })
 	return page
 }
