@@ -4,6 +4,7 @@ use crate::csms::address::Csms;
 use crate::csms::saved;
 use crate::shell::commands::{self, Command, Stations};
 use crate::shell::rejection::Rejection;
+use crate::shell::reply::{Ticket, send};
 use ocppd_core::api::event::Event;
 use std::path::PathBuf;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -66,68 +67,74 @@ async fn dispatch(
         if line.trim().is_empty() {
             continue;
         }
-        let rejections = match commands::parse(&line) {
+        let parsed = commands::parse(&line);
+        let (name, station) = (parsed.name, parsed.station);
+        let mut ticket = parsed
+            .id
+            .map(|id| Ticket::new(client.clone(), name, station, id));
+        let outcome = match parsed.command {
             Ok(Command::Shutdown) => {
+                if let Some(ticket) = ticket {
+                    ticket.discard();
+                }
                 commands::stop(stations).await;
                 return Ended::Shutdown;
             }
-            Ok(Command::Spawn(command)) => commands::spawn(&csms, &command, &events, &mut stations),
-            Ok(Command::Remove(command)) => commands::remove(&command, &mut stations, &control)
-                .await
-                .err()
-                .into_iter()
-                .collect(),
-            Ok(Command::Describe(command)) => match commands::describe(&command, &stations) {
-                Ok(answer) => {
-                    tokio::spawn(forward(answer, client.clone(), command.station));
-                    Vec::new()
-                }
-                Err(rejection) => vec![rejection],
-            },
+            Ok(Command::Spawn(command)) => commands::spawn(&csms, &command, &events, &mut stations)
+                .map(|result| match ticket.take() {
+                    Some(ticket) => ticket.spawned(&result.spawned, result.rejected),
+                    None => result
+                        .rejected
+                        .iter()
+                        .for_each(|rejection| send(&client, rejection)),
+                }),
+            Ok(Command::Remove(command)) => {
+                commands::remove(&command, &mut stations, &control).await
+            }
+            Ok(Command::Describe(command)) => {
+                commands::describe(&command, &stations).map(|answer| {
+                    let ticket = ticket.take();
+                    tokio::spawn(forward(answer, client.clone(), command.station, ticket));
+                })
+            }
             Ok(Command::SetCsms(command)) => match command.station {
-                Some(station) => commands::set_station_csms(&station, command.url, &stations)
-                    .err()
-                    .into_iter()
-                    .collect(),
-                None => match saved::save(&saved, &command.url) {
-                    Ok(()) => {
+                Some(station) => {
+                    commands::set_station_csms(&station, command.url, &stations, &mut ticket)
+                }
+                None => saved::save(&saved, &command.url)
+                    .map(|()| {
                         csms = command.url;
                         let _ = control.send(Control::Greet(greeting(&csms)));
-                        Vec::new()
-                    }
-                    Err(err) => vec![Rejection::new(Some("set_csms"), None, err)],
-                },
+                    })
+                    .map_err(|err| Rejection::new(Some("set_csms"), None, err)),
             },
-            Ok(Command::Routed(command)) => commands::route(command, &stations)
-                .err()
-                .into_iter()
-                .collect(),
-            Err(rejection) => vec![rejection],
+            Ok(Command::Routed(command)) => commands::route(command, &stations, &mut ticket),
+            Err(rejection) => Err(rejection),
         };
-        for rejection in rejections {
-            reply(&client, &rejection);
+        match (ticket, outcome) {
+            (Some(ticket), outcome) => ticket.settle(outcome.err().map(Rejection::reason)),
+            (None, Err(rejection)) => send(&client, &rejection),
+            (None, Ok(())) => {}
         }
     }
     Ended::Closed
 }
 
-async fn forward(answer: oneshot::Receiver<String>, client: Client, station: String) {
-    match answer.await {
-        Ok(line) => {
+async fn forward(
+    answer: oneshot::Receiver<String>,
+    client: Client,
+    station: String,
+    ticket: Option<Ticket>,
+) {
+    match (answer.await, ticket) {
+        (Ok(line), Some(ticket)) => ticket.described(&line),
+        (Ok(line), None) => {
             let _ = client.send(line);
         }
-        Err(_) => reply(
+        (Err(_), Some(ticket)) => ticket.settle(Some("station stopped".into())),
+        (Err(_), None) => send(
             &client,
             &Rejection::new(Some("describe"), Some(&station), "station stopped"),
         ),
-    }
-}
-
-fn reply(client: &Client, rejection: &Rejection) {
-    match serde_json::to_string(rejection) {
-        Ok(line) => {
-            let _ = client.send(line);
-        }
-        Err(err) => eprintln!("rejection not serializable: {err}"),
     }
 }

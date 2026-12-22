@@ -371,3 +371,110 @@ async fn given_a_station_when_its_csms_is_set_offline_then_it_uses_the_new_pair(
         "{refused}"
     );
 }
+
+#[tokio::test]
+async fn given_a_command_with_an_id_when_it_runs_then_only_the_asking_client_gets_one_accepted_reply()
+ {
+    let daemon = daemon("id-accepted", "ws://127.0.0.1:1").await;
+    let mut asking = connect(&daemon).await;
+    let mut other = connect(&daemon).await;
+    asking.until("daemon").await;
+    other.until("daemon").await;
+    asking
+        .send(r#"{"command":"spawn","stations":[{"id":"CP1"}]}"#)
+        .await;
+
+    asking
+        .send(r#"{"command":"plug_in","station":"CP1","connector":1,"id":"a1"}"#)
+        .await;
+
+    let reply = asking.until("command_accepted").await;
+    assert_eq!(
+        (&reply["id"], &reply["command"], &reply["station"]),
+        (&"a1".into(), &"plug_in".into(), &"CP1".into())
+    );
+    while let Ok(Some(line)) = timeout(Duration::from_millis(300), other.next()).await {
+        assert_ne!(line["kind"], "command_accepted");
+    }
+}
+
+#[tokio::test]
+async fn given_a_command_with_an_id_when_the_station_refuses_it_then_rejected_with_the_id_and_reason()
+ {
+    let daemon = daemon("id-refused", "ws://127.0.0.1:1").await;
+    let mut asking = connect(&daemon).await;
+    asking
+        .send(r#"{"command":"spawn","stations":[{"id":"CP1"}]}"#)
+        .await;
+
+    asking
+        .send(r#"{"command":"unplug","station":"CP1","connector":1,"id":7}"#)
+        .await;
+
+    let reply = asking.until("command_rejected").await;
+    assert_eq!(
+        (&reply["id"], &reply["reason"]),
+        (&7.into(), &"nothing plugged in".into())
+    );
+}
+
+#[tokio::test]
+async fn given_commands_that_cannot_run_when_they_carry_ids_then_each_rejection_carries_its_id() {
+    let daemon = daemon("id-cannot-run", "ws://127.0.0.1:1").await;
+    let mut asking = connect(&daemon).await;
+    let commands = [
+        r#"{"command":"stop","station":"NOPE","connector":1,"id":"b1"}"#,
+        r#"{"command":"remove","station":"NOPE","id":"b2"}"#,
+        r#"{"command":"describe","station":"NOPE","id":"b3"}"#,
+        r#"{"command":"dance","station":"NOPE","id":"b4"}"#,
+        r#"{"command":"spawn","id":"b5"}"#,
+    ];
+
+    for (command, id) in commands.into_iter().zip(["b1", "b2", "b3", "b4", "b5"]) {
+        asking.send(command).await;
+
+        assert_eq!(asking.until("command_rejected").await["id"], id);
+    }
+}
+
+#[tokio::test]
+async fn given_a_spawn_with_an_id_when_some_stations_fail_then_one_result_lists_both() {
+    let daemon = daemon("id-spawn", "ws://127.0.0.1:1").await;
+    let mut asking = connect(&daemon).await;
+    asking
+        .send(r#"{"command":"spawn","stations":[{"id":"CP2"}]}"#)
+        .await;
+
+    asking
+        .send(r#"{"command":"spawn","prefix":"CP","count":3,"id":"c1"}"#)
+        .await;
+
+    let result = asking.until("spawn_result").await;
+    assert_eq!(result["id"], "c1");
+    assert_eq!(result["spawned"], serde_json::json!(["CP1", "CP3"]));
+    assert_eq!(
+        result["rejected"],
+        serde_json::json!([{"station": "CP2", "reason": "already exists"}])
+    );
+}
+
+#[tokio::test]
+async fn given_describe_and_remove_with_ids_when_they_run_then_each_reply_carries_its_id() {
+    let daemon = daemon("id-describe", "ws://127.0.0.1:1").await;
+    let mut asking = connect(&daemon).await;
+    asking
+        .send(r#"{"command":"spawn","stations":[{"id":"CP1"}]}"#)
+        .await;
+
+    asking
+        .send(r#"{"command":"describe","station":"CP1","id":"d1"}"#)
+        .await;
+    let described = asking.until("station_described").await;
+    asking
+        .send(r#"{"command":"remove","station":"CP1","id":"d2"}"#)
+        .await;
+    let removed = asking.until("command_accepted").await;
+
+    assert_eq!(described["id"], "d1");
+    assert_eq!(removed["id"], "d2");
+}

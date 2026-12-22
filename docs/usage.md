@@ -92,6 +92,32 @@ which has a `reason`, and the `command` and `station` when it has them:
 {"station":"NOPE","at":1792893141250,"kind":"command_rejected","command":"stop","reason":"unknown station"}
 ```
 
+## Replies
+
+Add an `id`, of any JSON type, to a command to get exactly one reply carrying
+it, sent only to the client that asked:
+
+```
+{"command":"stop","station":"CP1","connector":1,"id":"42"}
+{"at":1792893141250,"kind":"command_accepted","command":"stop","station":"CP1","id":"42"}
+```
+
+| Command | Reply |
+|---|---|
+| `spawn` | `spawn_result`, with the station ids in `spawned` and a `station` and `reason` for each in `rejected` |
+| `describe` | `station_described` |
+| `shutdown` | none: the connection closes |
+| any other | `command_accepted` |
+
+A command that is refused is answered with `command_rejected` and the `reason`
+instead. This includes a `spawn` that cannot run at all, and a command the
+station refuses, which every client also sees as `intent_rejected`.
+
+`command_accepted` means ocppd applied the command, not that the CSMS accepted
+anything. What the command leads to, such as `authorization` or
+`transaction_started`, does not carry the `id`: match those on `station`,
+`connector` and `kind`.
+
 ## Events
 
 Every event has the station id, the time in Unix milliseconds and a `kind`:
