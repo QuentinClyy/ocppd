@@ -99,6 +99,11 @@ impl Connector {
         Some(charging.limit_w)
     }
 
+    pub fn pending_current_start(&self, now: u64) -> Option<u64> {
+        let charging = self.plugged.as_ref()?.charging.as_ref()?;
+        charge::current_start(charging).filter(|&at| at > now)
+    }
+
     pub fn finish_time(&self) -> Option<u64> {
         let plugged = self.plugged.as_ref()?;
         charge::finish_time(plugged.charging.as_ref()?, &plugged.ev)

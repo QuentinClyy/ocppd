@@ -171,6 +171,9 @@ impl ChargingStation {
             (false, _) => ChargingState::Idle,
             (true, false) => ChargingState::EvConnected,
             (true, true) if self.sessions[index].suspended => ChargingState::SuspendedEvse,
+            (true, true) if connector.pending_current_start(now).is_some() => {
+                ChargingState::SuspendedEv
+            }
             (true, true) if connector.finish_time().is_some_and(|at| at <= now) => {
                 ChargingState::SuspendedEv
             }
@@ -224,6 +227,18 @@ impl ChargingStation {
             }
             self.sample_transaction(out, now, index);
         }
+    }
+
+    pub(super) fn current_start_tick(&mut self, out: &mut Vec<Output>, now: u64) {
+        if self.current_start_at.is_some_and(|at| at <= now) {
+            for index in 0..self.sessions.len() {
+                self.settle(out, now, index, TriggerReason::ChargingStateChanged);
+            }
+        }
+        let connectors = self.station.connectors.iter();
+        self.current_start_at = connectors
+            .filter_map(|connector| connector.pending_current_start(now))
+            .min();
     }
 
     fn apply_charging(&mut self, now: u64, index: usize) {

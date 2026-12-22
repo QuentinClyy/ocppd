@@ -9,7 +9,7 @@ const PEAK_SOC: f64 = 0.2;
 const CONSTANT_VOLTAGE_SOC: f64 = 0.6;
 const TERMINATION_C_RATE: f64 = 0.05;
 const STARTUP_MS: u64 = 5_000;
-const RAMP_A_PER_S: f64 = 50.0;
+const RAMP_A_PER_S: f64 = 6.0;
 pub const DC_EFFICIENCY: f64 = 0.95;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
@@ -94,6 +94,10 @@ pub fn finish_time(charging: &Charging, ev: &Ev) -> Option<u64> {
     hours
         .is_finite()
         .then(|| time_at(charging, ev, charged).ceil() as u64)
+}
+
+pub fn current_start(charging: &Charging) -> Option<u64> {
+    ramp_start(charging).map(|start| start as u64 + 1)
 }
 
 pub fn reanchor(charging: &Charging, ev: &Ev, now: u64, limit_w: f64) -> Charging {

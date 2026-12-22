@@ -79,6 +79,7 @@ pub struct ChargingStation {
     network: NetworkProfiles,
     charging_profiles: ChargingProfiles,
     limit_change_at: Option<u64>,
+    current_start_at: Option<u64>,
     reservations: Vec<Reservation>,
     monitoring: Monitoring,
     display_messages: Vec<MessageInfo>,
@@ -128,6 +129,7 @@ impl ChargingStation {
             network: NetworkProfiles::default(),
             charging_profiles: ChargingProfiles::default(),
             limit_change_at: None,
+            current_start_at: None,
             reservations: Vec::new(),
             monitoring: Monitoring::default(),
             display_messages: Vec::new(),
@@ -153,6 +155,7 @@ impl ChargingStation {
             self.log_upload_deadline(),
             self.client_certificate_deadline(),
             self.limit_change_at,
+            self.current_start_at,
             self.reservation_deadline(),
             self.monitoring_deadline(),
             self.display_deadline(),
@@ -210,6 +213,7 @@ impl ChargingStation {
             self.aligned_tick(&mut out, now);
         }
         self.apply_limits(&mut out, now);
+        self.current_start_tick(&mut out, now);
         self.evaluate_monitors(&mut out, now);
         self.ping_tick(&mut out, now);
         if self.reconnect_due(now) {

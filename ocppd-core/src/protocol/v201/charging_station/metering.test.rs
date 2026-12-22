@@ -185,3 +185,24 @@ fn given_dc_station_when_soc_measurand_configured_then_accepted() {
 
     assert!(accepted);
 }
+
+#[test]
+fn given_dc_station_when_precharging_then_suspended_ev_until_the_current_starts() {
+    let mut run = Run::accepted(86_400);
+    run.station.station.connectors[0].current = Current::Dc;
+    charging(&mut run, 0);
+    let precharging = sent(&run, "TransactionEvent").pop().unwrap();
+
+    let deadline = run.station.next_deadline();
+    tick(&mut run, 5_001);
+    let started = sent(&run, "TransactionEvent").pop().unwrap();
+
+    assert_eq!(
+        precharging["transactionInfo"]["chargingState"],
+        "SuspendedEV"
+    );
+    assert_eq!(deadline, Some(5_001));
+    assert_eq!(started["transactionInfo"]["chargingState"], "Charging");
+    assert_eq!(started["triggerReason"], "ChargingStateChanged");
+    assert_ne!(run.station.next_deadline(), Some(5_001));
+}
