@@ -26,7 +26,7 @@ func theme(isDark bool) *huh.Styles {
 	t.Focused.ErrorIndicator = lipgloss.NewStyle()
 	t.Focused.ErrorMessage = indent.Inherit(draw.Bad)
 	t.Focused.FocusedButton = chip(draw.Tag)
-	t.Focused.BlurredButton = chip(draw.Dim)
+	t.Focused.BlurredButton = chip(draw.Dim.UnsetBold())
 	t.Focused.SelectSelector = draw.Accent.SetString("● ")
 	t.Focused.SelectedOption = draw.Plain
 	t.Focused.UnselectedOption = draw.Dim

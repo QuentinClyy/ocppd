@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"image/color"
 	"time"
 
 	"charm.land/bubbles/v2/textinput"
@@ -9,7 +8,6 @@ import (
 	"github.com/QuentinClyy/ocppd/ocppd-tui/fleet"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ocppd"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
-	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/form"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/station"
 )
@@ -50,8 +48,6 @@ type Model struct {
 	lost        bool
 	width       int
 	height      int
-	foreground  color.Color
-	background  color.Color
 }
 
 func New(send func(string) error) Model {
@@ -68,7 +64,7 @@ func (m Model) Lost() bool {
 }
 
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor)
+	return nil
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -78,12 +74,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.form != nil {
 			return m, m.form.Resize(m.formSize())
 		}
-	case tea.ForegroundColorMsg:
-		m.foreground = msg.Color
-		m.adapt()
-	case tea.BackgroundColorMsg:
-		m.background = msg.Color
-		m.adapt()
 	case tea.KeyPressMsg:
 		m, cmd := m.key(msg)
 		m.fleetScroll = m.fleetTop()
@@ -116,12 +106,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 	return m, nil
-}
-
-func (m Model) adapt() {
-	if m.foreground != nil && m.background != nil {
-		draw.Adapt(m.foreground, m.background)
-	}
 }
 
 func (m Model) sendLine(line string) Model {

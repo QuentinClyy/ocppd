@@ -1,10 +1,6 @@
 package draw
 
-import (
-	"image/color"
-
-	"charm.land/lipgloss/v2"
-)
+import "charm.land/lipgloss/v2"
 
 var (
 	Plain  = lipgloss.NewStyle()
@@ -15,15 +11,9 @@ var (
 	Bad    = lipgloss.NewStyle().Foreground(lipgloss.Red)
 	Tag    = Accent.Reverse(true)
 
-	Dim  = lipgloss.NewStyle().Faint(true)
-	Tint = lipgloss.NewStyle().Reverse(true)
+	Dim  = lipgloss.NewStyle().Foreground(lipgloss.BrightBlack).Bold(true)
+	Tint = lipgloss.NewStyle().Background(lipgloss.BrightBlack)
 )
-
-func Adapt(foreground, background color.Color) {
-	shades := lipgloss.Blend1D(9, background, foreground)
-	Tint = lipgloss.NewStyle().Background(shades[1])
-	Dim = lipgloss.NewStyle().Foreground(shades[5])
-}
 
 func StatusStyle(status string) lipgloss.Style {
 	switch status {
