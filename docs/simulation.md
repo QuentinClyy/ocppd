@@ -24,7 +24,7 @@ station is simulated.
     An 800 V EV draws twice the power of a 400 V one at the same current.
   - CSMS charging profiles lower the station's limit.
 - **DC start-up:** 5 s of cable check and pre-charge without current, reported
-  as `SuspendedEV`, then the current ramps at 50 A/s and the state becomes
+  as `SuspendedEV`, then the current ramps at 6 A/s and the state becomes
   `Charging`. A limit change during the session does not ramp.
 - **Meter values:** the meter values and the EVSE `Power` variable follow that
   current.
