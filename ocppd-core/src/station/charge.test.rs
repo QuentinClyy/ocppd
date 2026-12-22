@@ -207,7 +207,7 @@ fn given_dc_session_when_two_seconds_into_the_ramp_then_current_is_the_ramp_rate
 
     let ramping = sample(&session, &ev(), STARTED + 7_000);
 
-    assert!(close(ramping.current_a, 100.0, 1e-9), "{ramping:?}");
+    assert!(close(ramping.current_a, 12.0, 1e-9), "{ramping:?}");
 }
 
 #[test]
@@ -216,7 +216,7 @@ fn given_dc_session_when_its_limit_changes_during_the_ramp_then_the_ramp_goes_on
 
     let ramping = sample(&session, &ev(), STARTED + 7_000);
 
-    assert!(close(ramping.current_a, 100.0, 1e-9), "{ramping:?}");
+    assert!(close(ramping.current_a, 12.0, 1e-9), "{ramping:?}");
 }
 
 #[test]

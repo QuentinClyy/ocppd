@@ -64,6 +64,7 @@ pub struct ChargePoint {
     cache: IdTags,
     charging_profiles: ChargingProfiles,
     limit_change_at: Option<u64>,
+    current_start_at: Option<u64>,
     firmware: Option<FirmwareUpdate>,
     uploading_until: Option<u64>,
     log_upload: Option<LogUpload>,
@@ -114,6 +115,7 @@ impl ChargePoint {
             cache: IdTags::default(),
             charging_profiles: ChargingProfiles::default(),
             limit_change_at: None,
+            current_start_at: None,
             firmware: None,
             uploading_until: None,
             log_upload: None,
@@ -146,6 +148,7 @@ impl ChargePoint {
             self.held_deadline(),
             self.reservation_deadline(),
             self.limit_change_at,
+            self.current_start_at,
             self.firmware_deadline(),
             self.uploading_until,
             self.log_upload_deadline(),
@@ -188,6 +191,10 @@ impl ChargePoint {
             Input::Intent(intent) => self.intent(&mut out, now, intent),
         }
         self.apply_limits(&mut out, now);
+        let connectors = self.station.connectors.iter();
+        self.current_start_at = connectors
+            .filter_map(|connector| connector.pending_current_start(now))
+            .min();
         self.ping_tick(&mut out, now);
         if self.is_accepted() {
             self.report_statuses(&mut out, now);
