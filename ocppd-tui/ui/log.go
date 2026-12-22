@@ -33,7 +33,7 @@ func (e entry) event() []draw.Span {
 	if e.isAlarm {
 		kind = draw.Bad
 	}
-	return []draw.Span{{Text: draw.Pad(e.kind, 22) + " ", Style: kind}, {Text: e.text, Style: draw.Dim}}
+	return []draw.Span{{Text: draw.Pad(e.kind, 22) + " ", Style: kind}, {Text: e.text}}
 }
 
 func (e entry) line() string {
