@@ -1,6 +1,7 @@
 use crate::api::intent::EvSpec;
+use crate::api::intent::Intent;
 use crate::api::io::Input;
-use crate::fixtures::v16::fake_csms::{Csms, MINUTE, register};
+use crate::fixtures::v16::fake_csms::{Csms, MINUTE, authorize, register};
 use crate::protocol::v16::messages::availability::ChargePointStatus;
 use serde_json::{Value, json};
 
@@ -161,4 +162,26 @@ fn given_nearly_full_battery_when_the_finish_time_comes_then_suspended_ev_and_ne
         Some(&ChargePointStatus::SuspendedEv)
     );
     assert_eq!(csms.charge_point.next_deadline(), Some(MINUTE));
+}
+
+#[test]
+fn given_dc_station_when_precharge_ends_then_charging_reported_without_waiting_for_a_sample() {
+    let mut csms = Csms::booted();
+    csms.charge_point.station.connectors[0].current = crate::station::charge::Current::Dc;
+    let ev = EvSpec::default();
+    csms.intent(0, Intent::PlugIn { connector: 1, ev });
+    csms.intent(0, authorize("TAG1"));
+    csms.answer(0, json!({"idTagInfo": {"status": "Accepted"}}));
+    let accepted = json!({"idTagInfo": {"status": "Accepted"}, "transactionId": 42});
+    csms.answer(0, accepted);
+    let precharging = csms.sent("StatusNotification").pop().unwrap();
+
+    let deadline = csms.charge_point.next_deadline();
+    csms.input(5_001, Input::Tick);
+    let charging = csms.sent("StatusNotification").pop().unwrap();
+
+    assert_eq!(precharging["status"], "SuspendedEV");
+    assert_eq!(deadline, Some(5_001));
+    assert_eq!(charging["status"], "Charging");
+    assert_ne!(csms.charge_point.next_deadline(), Some(5_001));
 }

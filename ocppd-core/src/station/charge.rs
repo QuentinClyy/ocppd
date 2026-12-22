@@ -96,6 +96,10 @@ pub fn finish_time(charging: &Charging, ev: &Ev) -> Option<u64> {
         .then(|| time_at(charging, ev, charged).ceil() as u64)
 }
 
+pub fn current_start(charging: &Charging) -> Option<u64> {
+    ramp_start(charging).map(|start| start as u64 + 1)
+}
+
 pub fn reanchor(charging: &Charging, ev: &Ev, now: u64, limit_w: f64) -> Charging {
     let at_now = sample(charging, ev, now);
     Charging {
