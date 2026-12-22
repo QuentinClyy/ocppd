@@ -1,4 +1,5 @@
 use serde::Serialize;
+use serde_json::{Value, json};
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Rejection {
@@ -24,6 +25,14 @@ impl Rejection {
             command: command.map(str::to_owned),
             reason: reason.into(),
         }
+    }
+
+    pub fn reason(self) -> String {
+        self.reason
+    }
+
+    pub fn entry(self) -> Value {
+        json!({"station": self.station, "reason": self.reason})
     }
 }
 

@@ -2,10 +2,12 @@ use crate::csms::address::Csms;
 use crate::csms::basic_auth;
 use crate::csms::protocol::Protocol;
 use crate::csms::tls;
+use crate::shell::reply::Ticket;
 use futures_util::{SinkExt, StreamExt};
-use ocppd_core::api::event::Event;
+use ocppd_core::api::event::{Event, Kind, LinkEvent};
 use ocppd_core::api::intent::Intent;
 use ocppd_core::api::io::{ConnectFailure, Input, Output};
+use ocppd_core::protocol::{v16, v201};
 use ocppd_core::station::jitter::fraction;
 use ocppd_core::wire::frame;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -28,9 +30,9 @@ const CERTIFICATE_REFUSED: &str = "certificate verify failed";
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
 pub enum Order {
-    Intent(Intent),
+    Intent(Intent, Option<Ticket>),
     Describe(oneshot::Sender<String>),
-    SetCsms(Csms),
+    SetCsms(Csms, Option<Ticket>),
 }
 
 type Orders = Option<UnboundedReceiver<Order>>;
@@ -45,8 +47,9 @@ struct Link {
 
 enum Wake {
     Input(Input),
+    Intent(Intent, Option<Ticket>),
     Describe(oneshot::Sender<String>),
-    SetCsms(Csms),
+    SetCsms(Csms, Option<Ticket>),
     Reconnect,
     Lost(String),
 }
@@ -69,6 +72,7 @@ pub async fn run(
         execute(
             &mut protocol,
             Input::Intent(Intent::Disconnect),
+            None,
             &mut link.socket,
             &events,
         )
@@ -77,16 +81,22 @@ pub async fn run(
     let mut orders = Some(receiver);
     loop {
         let mut changing = None;
+        let mut ticket = None;
         let dials = protocol.wants_connection();
         let mut input =
             match next_wake(&mut link, protocol.next_deadline(), dials, &mut orders).await {
                 Wake::Input(input) => input,
+                Wake::Intent(intent, asked) => {
+                    ticket = asked;
+                    Input::Intent(intent)
+                }
                 Wake::Describe(reply) => {
                     let csms = target(&protocol, &link.csms, &link.id);
                     let _ = reply.send(protocol.description(&csms, now_ms()));
                     continue;
                 }
-                Wake::SetCsms(csms) => {
+                Wake::SetCsms(csms, asked) => {
+                    ticket = asked;
                     let url = csms.url().to_owned();
                     changing = Some(csms);
                     Input::Intent(Intent::SetCsms { url })
@@ -109,7 +119,15 @@ pub async fn run(
                 }
             };
         let held = !protocol.wants_connection();
-        while let Some(reason) = execute(&mut protocol, input, &mut link.socket, &events).await {
+        while let Some(reason) = execute(
+            &mut protocol,
+            input,
+            ticket.take(),
+            &mut link.socket,
+            &events,
+        )
+        .await
+        {
             input = link.lose(&reason, &protocol);
         }
         if let Some(csms) = changing
@@ -226,10 +244,15 @@ fn request(
 async fn execute(
     protocol: &mut Protocol,
     input: Input,
+    ticket: Option<Ticket>,
     socket: &mut Option<Socket>,
     events: &UnboundedSender<Event>,
 ) -> Option<String> {
-    for output in protocol.handle(now_ms(), input) {
+    let outputs = protocol.handle(now_ms(), input);
+    if let Some(ticket) = ticket {
+        ticket.settle(outputs.iter().find_map(refusal));
+    }
+    for output in outputs {
         match (output, socket.as_mut()) {
             (Output::Emit(event), _) => emit(events, event),
             (Output::Send(frame), Some(open)) => {
@@ -257,6 +280,19 @@ async fn execute(
     None
 }
 
+fn refusal(output: &Output) -> Option<String> {
+    let Output::Emit(event) = output else {
+        return None;
+    };
+    match &event.kind {
+        Kind::V16(v16::event::EventKind::Link(LinkEvent::IntentRejected { reason, .. }))
+        | Kind::V201(v201::event::EventKind::Link(LinkEvent::IntentRejected { reason, .. })) => {
+            Some(reason.clone())
+        }
+        _ => None,
+    }
+}
+
 async fn next_wake(
     link: &mut Link,
     deadline: Option<u64>,
@@ -281,9 +317,9 @@ async fn next_wake(
             _ = &mut timer, if deadline.is_some() => return Wake::Input(Input::Tick),
             _ = &mut reconnect, if offline => return Wake::Reconnect,
             order = next_order(orders) => match order {
-                Some(Order::Intent(intent)) => return Wake::Input(Input::Intent(intent)),
+                Some(Order::Intent(intent, ticket)) => return Wake::Intent(intent, ticket),
                 Some(Order::Describe(reply)) => return Wake::Describe(reply),
-                Some(Order::SetCsms(csms)) => return Wake::SetCsms(csms),
+                Some(Order::SetCsms(csms, ticket)) => return Wake::SetCsms(csms, ticket),
                 None => *orders = None,
             },
         }

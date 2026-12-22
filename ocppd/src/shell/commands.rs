@@ -5,6 +5,7 @@ use crate::csms::protocol::{Protocol, Version};
 use crate::shell::identity::Identities;
 use crate::shell::model::Model;
 use crate::shell::rejection::Rejection;
+use crate::shell::reply::Ticket;
 use ocppd_core::api::event::Event;
 use ocppd_core::api::intent::Intent;
 use serde::Deserialize;
@@ -93,12 +94,44 @@ pub struct Running {
 
 pub type Stations = HashMap<String, Running>;
 
-pub fn parse(line: &str) -> Result<Command, Rejection> {
-    let value: Value =
-        serde_json::from_str(line).map_err(|err| Rejection::new(None, None, err.to_string()))?;
+pub struct Parsed {
+    pub id: Option<Value>,
+    pub name: Option<String>,
+    pub station: Option<String>,
+    pub command: Result<Command, Rejection>,
+}
+
+pub struct Spawned {
+    pub spawned: Vec<String>,
+    pub rejected: Vec<Rejection>,
+}
+
+pub fn parse(line: &str) -> Parsed {
+    let value: Value = match serde_json::from_str(line) {
+        Ok(value) => value,
+        Err(err) => {
+            return Parsed {
+                id: None,
+                name: None,
+                station: None,
+                command: Err(Rejection::new(None, None, err.to_string())),
+            };
+        }
+    };
+    let id = value.get("id").cloned();
     let name = value["command"].as_str().map(str::to_owned);
     let station = value["station"].as_str().map(str::to_owned);
-    let command = match name.as_deref() {
+    let command = decode(value, name.as_deref(), station.as_deref());
+    Parsed {
+        id,
+        name,
+        station,
+        command,
+    }
+}
+
+fn decode(value: Value, name: Option<&str>, station: Option<&str>) -> Result<Command, Rejection> {
+    let command = match name {
         Some("shutdown") => Ok(Command::Shutdown),
         Some("spawn") => serde_json::from_value(value).map(Command::Spawn),
         Some("remove") => serde_json::from_value(value).map(Command::Remove),
@@ -106,12 +139,12 @@ pub fn parse(line: &str) -> Result<Command, Rejection> {
         Some("set_csms") => serde_json::from_value(value).map(Command::SetCsms),
         _ => serde_json::from_value(value).map(|routed: Routed| {
             Command::Routed(Routed {
-                name: name.clone().unwrap_or_default(),
+                name: name.unwrap_or_default().to_owned(),
                 ..routed
             })
         }),
     };
-    command.map_err(|err| Rejection::new(name.as_deref(), station.as_deref(), err.to_string()))
+    command.map_err(|err| Rejection::new(name, station, err.to_string()))
 }
 
 pub async fn remove(
@@ -134,24 +167,40 @@ pub async fn remove(
     Ok(())
 }
 
-pub fn route(command: Routed, stations: &Stations) -> Result<(), Rejection> {
-    let reject = |reason| Rejection::new(Some(&command.name), Some(&command.station), reason);
-    let Some(Running { orders, .. }) = stations.get(&command.station) else {
-        return Err(reject("unknown station"));
-    };
-    orders
-        .send(Order::Intent(command.intent))
-        .map_err(|_| reject("station stopped"))
+pub fn route(
+    command: Routed,
+    stations: &Stations,
+    ticket: &mut Option<Ticket>,
+) -> Result<(), Rejection> {
+    let orders = orders(stations, &command.name, &command.station)?;
+    let _ = orders.send(Order::Intent(command.intent, ticket.take()));
+    Ok(())
 }
 
-pub fn set_station_csms(station: &str, csms: Csms, stations: &Stations) -> Result<(), Rejection> {
-    let reject = |reason| Rejection::new(Some("set_csms"), Some(station), reason);
+pub fn set_station_csms(
+    station: &str,
+    csms: Csms,
+    stations: &Stations,
+    ticket: &mut Option<Ticket>,
+) -> Result<(), Rejection> {
+    let orders = orders(stations, "set_csms", station)?;
+    let _ = orders.send(Order::SetCsms(csms, ticket.take()));
+    Ok(())
+}
+
+fn orders<'a>(
+    stations: &'a Stations,
+    command: &str,
+    station: &str,
+) -> Result<&'a UnboundedSender<Order>, Rejection> {
+    let reject = |reason| Rejection::new(Some(command), Some(station), reason);
     let Some(Running { orders, .. }) = stations.get(station) else {
         return Err(reject("unknown station"));
     };
-    orders
-        .send(Order::SetCsms(csms))
-        .map_err(|_| reject("station stopped"))
+    match orders.is_closed() {
+        true => Err(reject("station stopped")),
+        false => Ok(orders),
+    }
 }
 
 pub fn describe(
@@ -174,17 +223,18 @@ pub fn spawn(
     command: &Spawn,
     events: &UnboundedSender<Event>,
     stations: &mut Stations,
-) -> Vec<Rejection> {
-    let identities = match command.identities.list() {
-        Ok(identities) => identities,
-        Err(err) => return vec![Rejection::new(Some("spawn"), None, err)],
-    };
+) -> Result<Spawned, Rejection> {
+    let identities = command
+        .identities
+        .list()
+        .map_err(|err| Rejection::new(Some("spawn"), None, err))?;
     let csms = command.csms.as_ref().unwrap_or(csms);
     if csms.is_empty() {
         let reason = "no csms address yet: set one with S in ocppd-tui, --csms or set_csms";
-        return vec![Rejection::new(Some("spawn"), None, reason)];
+        return Err(Rejection::new(Some("spawn"), None, reason));
     }
     let mut rejections = Vec::new();
+    let mut spawned = Vec::new();
     for identity in identities {
         let id = identity.id;
         let reject = |reason: String| Rejection::new(Some("spawn"), Some(&id), reason);
@@ -239,19 +289,23 @@ pub fn spawn(
                     command.connect,
                 );
                 let task = tokio::spawn(link);
+                spawned.push(id.clone());
                 stations.insert(id, Running { orders, task });
             }
             Err(err) => rejections.push(reject(err.to_string())),
         }
     }
-    rejections
+    Ok(Spawned {
+        spawned,
+        rejected: rejections,
+    })
 }
 
 pub async fn stop(stations: Stations) {
     let deadline = Instant::now() + STOP_WITHIN;
     let mut tasks = Vec::new();
     for running in stations.into_values() {
-        let _ = running.orders.send(Order::Intent(Intent::Shutdown));
+        let _ = running.orders.send(Order::Intent(Intent::Shutdown, None));
         tasks.push(running.task);
     }
     for mut task in tasks {
