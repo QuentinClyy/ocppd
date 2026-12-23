@@ -18,3 +18,9 @@ tokio-tungstenite = { version = "0.30.0", features = ["native-tls"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["net", "process", "rt-multi-thread"] }
+
+[package.metadata.release]
+pre-release-hook = ["git-cliff", "--workdir", "..", "--tag", "v{{version}}", "--output", "../CHANGELOG.md"]
+pre-release-replacements = [
+  { file = "../docs/ocppd.opencli.json", search = '"version": "[0-9.]+"', replace = '"version": "{{version}}"', exactly = 1 },
+]

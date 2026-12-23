@@ -1,0 +1,46 @@
+[changelog]
+header = "# Changelog\n\n"
+body = """
+{% if version -%}
+## [{{ version | trim_start_matches(pat="v") }}](https://github.com/QuentinClyy/ocppd/releases/tag/{{ version }}) - {{ timestamp | date(format="%Y-%m-%d") }}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+
+{% for commit in commits -%}
+{% if commit.scope and commit.message is starting_with("[") -%}
+- **{{ commit.scope }}** {{ commit.message | split(pat="] ") | first }}]: {{ commit.message | split(pat="] ") | slice(start=1) | join(sep="] ") }}
+{% elif commit.scope -%}
+- **{{ commit.scope }}**: {{ commit.message }}
+{% else -%}
+- {{ commit.message }}
+{% endif -%}
+{% endfor -%}
+{% endfor %}
+{% endif -%}
+"""
+trim = true
+postprocessors = [
+  { pattern = '\(#([0-9]+)\)', replace = "([#${1}](https://github.com/QuentinClyy/ocppd/pull/${1}))" },
+]
+
+[git]
+conventional_commits = true
+filter_unconventional = false
+tag_pattern = "^v[0-9]"
+sort_commits = "oldest"
+commit_parsers = [
+  { message = "^chore\\(release\\)", skip = true },
+  { field = "breaking", pattern = "true", group = "<!-- 0 -->Breaking changes" },
+  { message = "^feat", group = "<!-- 1 -->Features" },
+  { message = "^fix", group = "<!-- 2 -->Fixes" },
+  { message = "^perf", group = "<!-- 3 -->Performance" },
+  { message = "^refactor", group = "<!-- 4 -->Refactors" },
+  { message = "^docs", group = "<!-- 5 -->Docs" },
+  { message = "^test", group = "<!-- 6 -->Tests" },
+  { message = "^(build|ci|chore)", group = "<!-- 7 -->Build and CI" },
+  { message = ".*", group = "<!-- 8 -->Other" },
+]
+
+[bump]
+features_always_bump_minor = true
+breaking_always_bump_major = false
