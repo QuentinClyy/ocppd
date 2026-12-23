@@ -5,11 +5,12 @@ mod csms;
 mod shell;
 mod tui;
 
-use clients::{daemon, listen::Address, stdio};
+use clients::{daemon, listen::Address, stdio, thread};
 use csms::address::Csms;
 use csms::saved;
 use shell::dispatch::Shell;
 use std::process::ExitCode;
+use tokio::runtime::Handle;
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
@@ -41,7 +42,11 @@ async fn main() -> ExitCode {
         if tcp && token.is_none() {
             return usage_error("listening on tcp needs OCPPD_TOKEN");
         }
-        return daemon::run(Shell::start(), csms, saved, &addresses, token).await;
+        let Some(clients) = clients() else {
+            return ExitCode::FAILURE;
+        };
+        let shell = Shell::start(&clients);
+        return daemon::run(shell, &clients, csms, saved, &addresses, token).await;
     }
     if !json
         && tui::interactive()
@@ -49,7 +54,16 @@ async fn main() -> ExitCode {
     {
         return code;
     }
-    stdio::run(Shell::start(), csms, saved).await
+    let Some(clients) = clients() else {
+        return ExitCode::FAILURE;
+    };
+    stdio::run(Shell::start(&clients), csms, saved).await
+}
+
+fn clients() -> Option<Handle> {
+    thread::start()
+        .inspect_err(|err| eprintln!("ocppd: cannot start the clients thread: {err}"))
+        .ok()
 }
 
 fn usage_error(err: &str) -> ExitCode {

@@ -52,21 +52,21 @@ pub struct Session {
     pub control: UnboundedSender<Control>,
 }
 
-pub async fn bind(address: &Address) -> io::Result<Listener> {
+pub async fn bind(address: Address) -> io::Result<Listener> {
     match address {
         Address::Unix(path) => {
-            if UnixStream::connect(path).await.is_ok() {
+            if UnixStream::connect(&path).await.is_ok() {
                 return Err(io::Error::new(
                     io::ErrorKind::AddrInUse,
                     "another daemon is listening there",
                 ));
             }
-            match std::fs::remove_file(path) {
+            match std::fs::remove_file(&path) {
                 Err(err) if err.kind() != io::ErrorKind::NotFound => return Err(err),
                 _ => {}
             }
-            let listener = UnixListener::bind(path)?;
-            std::fs::set_permissions(path, Permissions::from_mode(0o600))?;
+            let listener = UnixListener::bind(&path)?;
+            std::fs::set_permissions(&path, Permissions::from_mode(0o600))?;
             Ok(Listener::Unix(listener))
         }
         Address::Tcp(host) => Ok(Listener::Tcp(TcpListener::bind(host).await?)),
