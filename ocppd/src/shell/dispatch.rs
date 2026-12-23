@@ -1,5 +1,6 @@
+use crate::clients::client::Client;
 use crate::clients::daemon::greeting;
-use crate::clients::hub::{Client, Control};
+use crate::clients::hub::Control;
 use crate::clients::publisher::Publisher;
 use crate::csms::address::Csms;
 use crate::csms::saved;
@@ -33,12 +34,7 @@ impl Shell {
     pub fn start() -> Shell {
         let (events, published) = Publisher::new();
         let (control, control_inbox) = unbounded_channel();
-        let wire_logged = events.wire_logged();
-        tokio::spawn(crate::clients::hub::run(
-            published,
-            control_inbox,
-            wire_logged,
-        ));
+        tokio::spawn(crate::clients::hub::run(published, control_inbox));
         let (requests, inbox) = unbounded_channel();
         Shell {
             events,
@@ -113,9 +109,10 @@ async fn dispatch(
                     })
                     .map_err(|err| Rejection::new(Some("set_csms"), None, err)),
             },
-            Ok(Command::WireLog(command)) => control
-                .send(Control::WireLog(client.clone(), command.on))
-                .map_err(|_| Rejection::new(Some("wire_log"), None, "hub stopped")),
+            Ok(Command::WireLog(command)) => {
+                client.log_wire(command.on.then(|| events.subscribe_wire()));
+                Ok(())
+            }
             Ok(Command::Routed(command)) => commands::route(command, &stations, &mut ticket),
             Err(rejection) => Err(rejection),
         };
@@ -137,7 +134,7 @@ async fn forward(
     match (answer.await, ticket) {
         (Ok(line), Some(ticket)) => ticket.described(&line),
         (Ok(line), None) => {
-            let _ = client.send(line);
+            client.send(line);
         }
         (Err(_), Some(ticket)) => ticket.settle(Some("station stopped".into())),
         (Err(_), None) => send(

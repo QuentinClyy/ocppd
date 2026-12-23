@@ -1,4 +1,4 @@
-use crate::clients::hub::Client;
+use crate::clients::client::Client;
 use crate::csms::link::now_ms;
 use crate::shell::rejection::Rejection;
 use serde::Serialize;
@@ -83,7 +83,7 @@ impl Drop for Ticket {
 pub fn send(client: &Client, line: &impl Serialize) {
     match serde_json::to_string(line) {
         Ok(line) => {
-            let _ = client.send(line);
+            client.send(line);
         }
         Err(err) => eprintln!("reply not serializable: {err}"),
     }

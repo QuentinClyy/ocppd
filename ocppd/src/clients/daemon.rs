@@ -1,3 +1,4 @@
+use crate::clients::client::Client;
 use crate::clients::hub::Control;
 use crate::clients::listen::{self, Address, Session};
 use crate::csms::address::Csms;
@@ -6,7 +7,6 @@ use serde_json::json;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use tokio::signal::unix::{SignalKind, signal};
-use tokio::sync::mpsc::unbounded_channel;
 
 pub async fn run(
     shell: Shell,
@@ -48,7 +48,7 @@ pub async fn run(
     tokio::select! {
         _ = &mut dispatching => {}
         _ = stopped() => {
-            let (client, _) = unbounded_channel();
+            let (client, _) = Client::new();
             let shutdown = Request { line: SHUTDOWN.into(), client };
             if requests.send(shutdown).is_ok() {
                 dispatching.await;

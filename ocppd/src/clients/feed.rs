@@ -1,0 +1,87 @@
+use crate::clients::client::{Client, Outgoing};
+use crate::clients::hub::Control;
+use crate::clients::publisher::{Line, line};
+use crate::csms::link::now_ms;
+use serde_json::json;
+use tokio::sync::broadcast::Receiver;
+use tokio::sync::broadcast::error::RecvError;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
+use tokio::sync::oneshot;
+
+const OUTBOX_BACKLOG: usize = 10_000;
+
+pub struct Feed {
+    outbox: Option<UnboundedReceiver<Outgoing>>,
+    events: Receiver<Line>,
+    wire: Option<Receiver<Line>>,
+}
+
+pub async fn attach(control: &UnboundedSender<Control>) -> Option<(Client, Feed)> {
+    let (client, outbox) = Client::new();
+    let (reply, events) = oneshot::channel();
+    control.send(Control::Attach(client.clone(), reply)).ok()?;
+    let events = events.await.ok()?;
+    let feed = Feed {
+        outbox: Some(outbox),
+        events,
+        wire: None,
+    };
+    Some((client, feed))
+}
+
+impl Feed {
+    pub async fn next(&mut self) -> Option<Line> {
+        loop {
+            tokio::select! {
+                biased;
+                outgoing = next_outgoing(&mut self.outbox) => match outgoing {
+                    Some(Outgoing::Line(mut text)) => {
+                        if self.outbox.as_ref().is_some_and(|outbox| outbox.len() > OUTBOX_BACKLOG) {
+                            eprintln!("client too slow, disconnected");
+                            return None;
+                        }
+                        text.push('\n');
+                        return Some(text.into());
+                    }
+                    Some(Outgoing::Wire(wire)) => self.wire = wire,
+                    None => self.outbox = None,
+                },
+                event = self.events.recv() => match event {
+                    Ok(line) => return Some(line),
+                    Err(RecvError::Lagged(_)) => {
+                        eprintln!("client too slow, disconnected");
+                        return None;
+                    }
+                    Err(RecvError::Closed) => return None,
+                },
+                wire = next_wire(&mut self.wire) => match wire {
+                    Ok(line) => return Some(line),
+                    Err(RecvError::Lagged(count)) => {
+                        if let Some(line) = line(&json!({"kind": "wire_skipped", "at": now_ms(), "count": count})) {
+                            return Some(line);
+                        }
+                    }
+                    Err(RecvError::Closed) => self.wire = None,
+                },
+            }
+        }
+    }
+}
+
+async fn next_outgoing(outbox: &mut Option<UnboundedReceiver<Outgoing>>) -> Option<Outgoing> {
+    match outbox {
+        Some(receiver) => receiver.recv().await,
+        None => std::future::pending().await,
+    }
+}
+
+async fn next_wire(wire: &mut Option<Receiver<Line>>) -> Result<Line, RecvError> {
+    match wire {
+        Some(receiver) => receiver.recv().await,
+        None => std::future::pending().await,
+    }
+}
+
+#[cfg(test)]
+#[path = "feed.test.rs"]
+mod tests;

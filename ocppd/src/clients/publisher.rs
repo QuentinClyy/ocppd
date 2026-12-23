@@ -1,8 +1,12 @@
 use ocppd_core::api::event::Event;
 use serde::Serialize;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use tokio::sync::broadcast;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+
+const WIRE_BACKLOG: usize = 1_024;
+
+pub type Line = Arc<str>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -20,36 +24,31 @@ pub struct Wire {
     pub frame: String,
 }
 
-pub enum Published {
-    Event(Event),
-    Wire(Wire),
-}
-
 #[derive(Clone)]
 pub struct Publisher {
-    lines: UnboundedSender<Published>,
-    wire_logged: Arc<AtomicBool>,
+    events: UnboundedSender<Event>,
+    wire: broadcast::Sender<Line>,
 }
 
 impl Publisher {
-    pub fn new() -> (Publisher, UnboundedReceiver<Published>) {
-        let (lines, inbox) = unbounded_channel();
-        let wire_logged = Arc::new(AtomicBool::new(false));
-        (Publisher { lines, wire_logged }, inbox)
+    pub fn new() -> (Publisher, UnboundedReceiver<Event>) {
+        let (events, inbox) = unbounded_channel();
+        let (wire, _) = broadcast::channel(WIRE_BACKLOG);
+        (Publisher { events, wire }, inbox)
     }
 
-    pub fn wire_logged(&self) -> Arc<AtomicBool> {
-        self.wire_logged.clone()
+    pub fn subscribe_wire(&self) -> broadcast::Receiver<Line> {
+        self.wire.subscribe()
     }
 
     pub fn event(&self, event: Event) {
-        if self.lines.send(Published::Event(event)).is_err() {
+        if self.events.send(event).is_err() {
             eprintln!("event dropped: hub stopped");
         }
     }
 
     pub fn wire(&self, station: &str, at: u64, direction: Direction, frame: &str) {
-        if !self.wire_logged.load(Ordering::Relaxed) {
+        if self.wire.receiver_count() == 0 {
             return;
         }
         let wire = Wire {
@@ -58,7 +57,22 @@ impl Publisher {
             direction,
             frame: frame.to_owned(),
         };
-        let _ = self.lines.send(Published::Wire(wire));
+        if let Some(line) = line(&wire) {
+            let _ = self.wire.send(line);
+        }
+    }
+}
+
+pub fn line(value: &impl Serialize) -> Option<Line> {
+    match serde_json::to_string(value) {
+        Ok(mut text) => {
+            text.push('\n');
+            Some(text.into())
+        }
+        Err(err) => {
+            eprintln!("line not serializable: {err}");
+            None
+        }
     }
 }
 

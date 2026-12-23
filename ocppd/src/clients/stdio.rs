@@ -1,17 +1,17 @@
-use crate::clients::hub::{Client, Control};
+use crate::clients::client::Client;
+use crate::clients::feed::{self, Feed};
 use crate::csms::address::Csms;
 use crate::shell::dispatch::{Ended, Request, Shell};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+use tokio::sync::mpsc::UnboundedSender;
 
 pub async fn run(shell: Shell, csms: Csms, saved: PathBuf) -> ExitCode {
-    let (stdout, lines) = unbounded_channel();
-    if shell.control.send(Control::Attach(stdout.clone())).is_err() {
+    let Some((stdout, feed)) = feed::attach(&shell.control).await else {
         return ExitCode::FAILURE;
-    }
-    let writer = tokio::spawn(write(lines));
+    };
+    let writer = tokio::spawn(write(feed));
     tokio::spawn(read(shell.requests.clone(), stdout));
     if let Ended::Shutdown = shell.run(csms, saved).await {
         return ExitCode::SUCCESS;
@@ -47,10 +47,9 @@ async fn read(requests: UnboundedSender<Request>, client: Client) {
     }
 }
 
-async fn write(mut lines: UnboundedReceiver<String>) {
+async fn write(mut feed: Feed) {
     let mut stdout = tokio::io::stdout();
-    while let Some(mut line) = lines.recv().await {
-        line.push('\n');
+    while let Some(line) = feed.next().await {
         let written = match stdout.write_all(line.as_bytes()).await {
             Ok(()) => stdout.flush().await,
             Err(err) => Err(err),

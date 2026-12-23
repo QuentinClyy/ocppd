@@ -1,3 +1,4 @@
+use crate::clients::feed;
 use crate::clients::hub::Control;
 use crate::shell::dispatch::Request;
 use serde_json::Value;
@@ -9,9 +10,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, UnixListener, UnixStream};
-use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+use tokio::sync::mpsc::UnboundedSender;
 
-const BACKLOG: usize = 10_000;
 const HELLO_WITHIN: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, PartialEq)]
@@ -106,14 +106,9 @@ where
             return;
         }
     }
-    let (client, mut outbox) = unbounded_channel();
-    if session
-        .control
-        .send(Control::Attach(client.clone()))
-        .is_err()
-    {
+    let Some((client, mut feed)) = feed::attach(&session.control).await else {
         return;
-    }
+    };
     loop {
         tokio::select! {
             line = lines.next_line() => match line {
@@ -125,16 +120,14 @@ where
                 }
                 _ => return,
             },
-            Some(mut line) = outbox.recv() => {
-                if outbox.len() > BACKLOG {
-                    eprintln!("client too slow, disconnected");
-                    return;
+            line = feed.next() => match line {
+                Some(line) => {
+                    if write.write_all(line.as_bytes()).await.is_err() {
+                        return;
+                    }
                 }
-                line.push('\n');
-                if write.write_all(line.as_bytes()).await.is_err() {
-                    return;
-                }
-            }
+                None => return,
+            },
         }
     }
 }

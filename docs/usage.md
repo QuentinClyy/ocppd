@@ -73,7 +73,8 @@ string, with `direction` `out` (sent by the station) or `in` (received):
 {"kind":"wire","station":"CP1","at":1792893141250,"direction":"out","frame":"[2,\"19\",\"Heartbeat\",{}]"}
 ```
 
-They are never part of a snapshot. Frames can carry secrets the CSMS sets,
+They are never part of a snapshot. A client that reads too slowly skips
+frames and is told with a `wire_skipped` line ([Daemon](daemon.md)). Frames can carry secrets the CSMS sets,
 such as `AuthorizationKey` or `BasicAuthPassword`.
 
 `plug_in` takes an optional EV. These are the defaults:
