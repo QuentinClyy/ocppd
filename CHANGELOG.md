@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.8.0](https://github.com/QuentinClyy/ocppd/releases/tag/v0.8.0) - 2026-12-23
+
+### Features
+
+- **daemon**: reply to commands with an id ([#23](https://github.com/QuentinClyy/ocppd/pull/23))
+- **daemon**: add wire_log command to show wire + client writes perf ([#24](https://github.com/QuentinClyy/ocppd/pull/24))
+
+### Refactors
+
+- **tui**: reorganize tui ui dir ([#26](https://github.com/QuentinClyy/ocppd/pull/26))
+
+### Docs
+
+- **repo**: leaner documentation and more user friendly ([#25](https://github.com/QuentinClyy/ocppd/pull/25))
+
+### Build and CI
+
+- **repo**: bump script and workflow ([#27](https://github.com/QuentinClyy/ocppd/pull/27))
+- **repo**: changelog, release with cargo-release and git-cliff ([#28](https://github.com/QuentinClyy/ocppd/pull/28))
+
 ## [0.7.2](https://github.com/QuentinClyy/ocppd/releases/tag/v0.7.2) - 2026-12-22
 
 ### Fixes
