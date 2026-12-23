@@ -8,9 +8,11 @@ use tokio::sync::broadcast::error::RecvError;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use tokio::sync::oneshot;
 
-const OUTBOX_BACKLOG: usize = 10_000;
+pub const OUTBOX_BACKLOG: usize = 10_000;
+const SNAPSHOT_BATCH: usize = 256;
 
 pub struct Feed {
+    snapshot: std::vec::IntoIter<String>,
     outbox: Option<UnboundedReceiver<Outgoing>>,
     events: Receiver<Line>,
     wire: Option<Receiver<Line>>,
@@ -18,10 +20,11 @@ pub struct Feed {
 
 pub async fn attach(control: &UnboundedSender<Control>) -> Option<(Client, Feed)> {
     let (client, outbox) = Client::new();
-    let (reply, events) = oneshot::channel();
-    control.send(Control::Attach(client.clone(), reply)).ok()?;
-    let events = events.await.ok()?;
+    let (reply, attached) = oneshot::channel();
+    control.send(Control::Attach(reply)).ok()?;
+    let (snapshot, events) = attached.await.ok()?;
     let feed = Feed {
+        snapshot: snapshot.into_iter(),
         outbox: Some(outbox),
         events,
         wire: None,
@@ -31,6 +34,14 @@ pub async fn attach(control: &UnboundedSender<Control>) -> Option<(Client, Feed)
 
 impl Feed {
     pub async fn next(&mut self) -> Option<Line> {
+        let mut batch = String::new();
+        for line in self.snapshot.by_ref().take(SNAPSHOT_BATCH) {
+            batch.push_str(&line);
+            batch.push('\n');
+        }
+        if !batch.is_empty() {
+            return Some(batch.into());
+        }
         loop {
             tokio::select! {
                 biased;

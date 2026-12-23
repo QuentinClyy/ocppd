@@ -18,7 +18,7 @@ fn connected(station: &str, at: u64) -> Event {
 fn drain(feed: &mut Feed) -> Vec<String> {
     let mut drained = Vec::new();
     while let Some(Some(line)) = feed.next().now_or_never() {
-        drained.push(line.trim_end().to_owned());
+        drained.extend(line.lines().map(str::to_owned));
     }
     drained
 }
@@ -129,4 +129,19 @@ async fn given_events_queued_before_a_forget_when_it_is_handled_then_the_station
     let snapshot = drain(&mut lines);
     assert_eq!(snapshot.len(), 1);
     assert!(snapshot[0].contains("\"at\":99"));
+}
+
+#[tokio::test]
+async fn given_a_snapshot_larger_than_a_client_backlog_when_a_client_attaches_then_it_gets_all_of_it()
+ {
+    let hub = hub();
+    let stations = feed::OUTBOX_BACKLOG + 1;
+    for n in 0..stations {
+        hub.events.event(connected(&format!("CP{n}"), n as u64));
+    }
+    forget(&hub, "none").await;
+
+    let mut lines = attach(&hub).await;
+
+    assert_eq!(drain(&mut lines).len(), stations);
 }

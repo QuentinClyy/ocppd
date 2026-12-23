@@ -6,6 +6,7 @@ fn feed(capacity: usize) -> (Client, Sender<Line>, Feed) {
     let (client, outbox) = Client::new();
     let (events, receiver) = broadcast::channel(capacity);
     let feed = Feed {
+        snapshot: Vec::new().into_iter(),
         outbox: Some(outbox),
         events: receiver,
         wire: None,
@@ -101,4 +102,21 @@ fn given_a_client_that_fell_behind_on_the_wire_when_read_then_it_is_told_how_man
         (&"wire_skipped".into(), &3.into())
     );
     assert_eq!(newest, ["frame 3\n", "frame 4\n"]);
+}
+
+#[test]
+fn given_a_snapshot_of_more_than_one_batch_when_read_then_it_comes_in_batches_before_events() {
+    let (_client, events, mut feed) = feed(4);
+    feed.snapshot = vec![String::from("state"); SNAPSHOT_BATCH + 1].into_iter();
+    events.send("event\n".into()).unwrap();
+
+    let reads = [
+        text(next(&mut feed)),
+        text(next(&mut feed)),
+        text(next(&mut feed)),
+    ];
+
+    assert_eq!(reads[0], "state\n".repeat(SNAPSHOT_BATCH));
+    assert_eq!(reads[1], "state\n");
+    assert_eq!(reads[2], "event\n");
 }
