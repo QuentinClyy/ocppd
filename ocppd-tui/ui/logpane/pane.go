@@ -76,7 +76,7 @@ func (p Pane) Add(l Line, f Filter) Pane {
 }
 
 func (p Pane) shows(l Line, f Filter) bool {
-	return (f.Station == "" || l.Station == f.Station) && (f.Text == "" || filter.Matches(l.String(), f.Text)) && p.showsWire(l)
+	return (f.Station == "" || l.Station == f.Station) && (f.Text == "" || filter.Matches(l.Full(), f.Text)) && p.showsWire(l)
 }
 
 func (p Pane) showsWire(l Line) bool {
@@ -91,6 +91,14 @@ func (p Pane) Shown(f Filter) []Line {
 		}
 	}
 	return shown
+}
+
+func (p Pane) Current(f Filter) (Line, bool) {
+	shown := p.Shown(f)
+	if p.cursor >= len(shown) {
+		return Line{}, false
+	}
+	return shown[len(shown)-1-p.cursor], true
 }
 
 func (p Pane) Recent(station string, count int) []Line {
@@ -171,7 +179,7 @@ func (p Pane) copy(f Filter) (Pane, []string) {
 	}
 	var copied []string
 	for _, l := range shown[len(shown)-1-oldest : len(shown)-newest] {
-		copied = append(copied, l.String())
+		copied = append(copied, l.Full())
 	}
 	p.selecting = false
 	return p, copied

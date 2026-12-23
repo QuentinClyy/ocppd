@@ -34,6 +34,8 @@ func (m Model) screen(rows int) []string {
 	switch {
 	case m.help:
 		return m.helpScreen(rows)
+	case m.reading != nil:
+		return m.readingScreen(rows)
 	case m.actions != nil && m.details != nil:
 		return m.detailsWithActions(rows)
 	case m.form != nil && !m.asks() && m.actions == nil:
@@ -100,7 +102,7 @@ func (m Model) bar() string {
 		return "  " + draw.Good.Render("✔ ") + m.notice
 	case m.form != nil:
 		return m.form.Hints()
-	case m.help:
+	case m.help, m.reading != nil:
 		return draw.Hints(draw.Hint{Keys: "j k", Action: "scroll"}, draw.Hint{Keys: "esc", Action: "close"})
 	case m.filtering:
 		return "  " + draw.Accent.Render("/") + m.filters[m.focus].View() + "  " +

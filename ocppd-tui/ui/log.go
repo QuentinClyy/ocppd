@@ -25,8 +25,11 @@ func (m Model) addLog(l logpane.Line) Model {
 }
 
 func (m Model) logKey(key string) (Model, tea.Cmd) {
-	if key == "w" {
+	switch key {
+	case "w":
 		return m.toggleWireLog(), nil
+	case "enter":
+		return m.openLine(), nil
 	}
 	log, lines := m.log.Key(key, m.logFilter(), m.paneRows(logPane))
 	m.log = log

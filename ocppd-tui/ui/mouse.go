@@ -17,6 +17,9 @@ func (m Model) wheel(msg tea.MouseWheelMsg) Model {
 	default:
 		return m
 	}
+	if m.reading != nil {
+		return m.scrollReading(-older)
+	}
 	a, ok := m.layout().at(msg.X, msg.Y)
 	switch {
 	case !ok:
