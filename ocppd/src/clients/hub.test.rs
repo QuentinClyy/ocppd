@@ -2,9 +2,9 @@ use super::*;
 use crate::clients::feed::{self, Feed};
 use crate::clients::publisher::Publisher;
 use futures_util::FutureExt;
-use ocppd_core::api::event::{Kind, LinkEvent};
+use ocppd_core::api::event::{Event, Kind, LinkEvent};
 use ocppd_core::protocol::v16::event::EventKind;
-use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+use tokio::sync::mpsc::{UnboundedSender, channel, unbounded_channel};
 use tokio::sync::oneshot;
 
 fn connected(station: &str, at: u64) -> Event {
@@ -144,4 +144,22 @@ async fn given_a_snapshot_larger_than_a_client_backlog_when_a_client_attaches_th
     let mut lines = attach(&hub).await;
 
     assert_eq!(drain(&mut lines).len(), stations);
+}
+
+#[tokio::test]
+async fn given_skipped_events_when_the_hub_publishes_then_clients_get_one_events_skipped_line_with_the_count()
+ {
+    let (published, inbox) = channel(4);
+    let (control, control_inbox) = unbounded_channel();
+    tokio::spawn(run(inbox, control_inbox));
+    let mut feed = feed::attach(&control).await.unwrap().1;
+
+    published.send(Published::Skipped(3)).await.unwrap();
+    settle().await;
+
+    let line: serde_json::Value = serde_json::from_str(&drain(&mut feed)[0]).unwrap();
+    assert_eq!(
+        (line["kind"].clone(), line["count"].clone()),
+        (json!("events_skipped"), json!(3))
+    );
 }
