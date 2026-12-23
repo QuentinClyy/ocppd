@@ -26,7 +26,7 @@ func online() fleet.Station {
 	f.Apply(`{"station":"CP1","at":1,"kind":"connected"}`)
 	f.Apply(`{"station":"CP1","at":1,"kind":"status_changed","connector":1,"status":"Available"}`)
 	f.Apply(`{"station":"CP1","at":1,"kind":"status_changed","connector":2,"status":"Available"}`)
-	return f.Stations[0]
+	return *f.Stations[0]
 }
 
 func onCP1() Screen {
