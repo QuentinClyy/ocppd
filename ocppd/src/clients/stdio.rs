@@ -14,7 +14,7 @@ pub async fn run(shell: Shell, clients: &Handle, csms: Csms, saved: PathBuf) -> 
         return ExitCode::FAILURE;
     };
     let writer = clients.spawn(write(feed));
-    clients.spawn(read(shell.requests.clone(), stdout));
+    tokio::spawn(read(shell.requests.clone(), stdout));
     if let Ended::Shutdown = shell.run(csms, saved).await {
         return ExitCode::SUCCESS;
     }
