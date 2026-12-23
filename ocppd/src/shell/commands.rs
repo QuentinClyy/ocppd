@@ -1,4 +1,5 @@
 use crate::clients::hub::Control;
+use crate::clients::publisher::Publisher;
 use crate::csms::address::Csms;
 use crate::csms::link::{self, Order};
 use crate::csms::protocol::{Protocol, Version};
@@ -6,7 +7,6 @@ use crate::shell::identity::Identities;
 use crate::shell::model::Model;
 use crate::shell::rejection::Rejection;
 use crate::shell::reply::Ticket;
-use ocppd_core::api::event::Event;
 use ocppd_core::api::intent::Intent;
 use serde::Deserialize;
 use serde_json::Value;
@@ -74,6 +74,11 @@ pub struct SetCsms {
 }
 
 #[derive(Deserialize)]
+pub struct WireLog {
+    pub on: bool,
+}
+
+#[derive(Deserialize)]
 pub struct Describe {
     pub station: String,
 }
@@ -84,6 +89,7 @@ pub enum Command {
     Remove(Remove),
     Describe(Describe),
     SetCsms(SetCsms),
+    WireLog(WireLog),
     Routed(Routed),
 }
 
@@ -137,6 +143,7 @@ fn decode(value: Value, name: Option<&str>, station: Option<&str>) -> Result<Com
         Some("remove") => serde_json::from_value(value).map(Command::Remove),
         Some("describe") => serde_json::from_value(value).map(Command::Describe),
         Some("set_csms") => serde_json::from_value(value).map(Command::SetCsms),
+        Some("wire_log") => serde_json::from_value(value).map(Command::WireLog),
         _ => serde_json::from_value(value).map(|routed: Routed| {
             Command::Routed(Routed {
                 name: name.unwrap_or_default().to_owned(),
@@ -221,7 +228,7 @@ pub fn describe(
 pub fn spawn(
     csms: &Csms,
     command: &Spawn,
-    events: &UnboundedSender<Event>,
+    events: &Publisher,
     stations: &mut Stations,
 ) -> Result<Spawned, Rejection> {
     let identities = command

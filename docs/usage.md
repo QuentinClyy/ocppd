@@ -54,6 +54,7 @@ echo '{"command":"spawn","prefix":"CS","count":10,"ocpp":"2.0.1"}' >&3
 | `{"command":"connect","station":"CP1"}` | bring an offline station back: it connects at once |
 | `{"command":"set_csms","url":{"ws":"ws://localhost:8180/{ocpp}","wss":"wss://csms.example/{ocpp}"}}` | set the url new stations use, and save it in `$XDG_CONFIG_HOME/ocppd/csms.json` (else `~/.config/ocppd/csms.json`) for the next start; running stations keep theirs; `url` is a pair or one url, as with `--csms`; every client gets the `daemon` line again |
 | `{"command":"set_csms","station":"CP1","url":"ws://other:8180/ocpp"}` | point the station at another CSMS, as `csms` at spawn does; only while it is not connected (`disconnect` first); the next connection uses it |
+| `{"command":"wire_log","on":true}` | send this client a `wire` line for every OCPP frame a station sends or receives (below); `false` stops them; other clients are not affected |
 | `{"command":"fail_transfer","station":"CP1","stage":"download"}` | make the next firmware download fail; other stages are `signature`, `install` and `upload` (diagnostics or log) |
 | `{"command":"configure","station":"CP1","key":"HeartbeatInterval","value":"60"}` | change a setting while the station runs, with the same rules and effects as a change from the CSMS: a 1.6 key, or a 2.0.1 `Component.Variable`; the change shows as `configuration_changed` (1.6) or `variable_changed` (2.0.1); read-only settings only while the station is not connected ([Configuration](configuration.md#read-only-settings)) |
 
@@ -64,6 +65,16 @@ configuration: 1.6 keys, or 2.0.1 variables named as in a spawn's
 ```
 {"station":"CP1","at":1792893141250,"kind":"station_described","ocpp":"1.6","vendor":"ocppd","model":"sim","firmware_version":"0.3.1","csms":"ws://localhost:8180/steve/websocket/CentralSystemService/CP1","configuration":[{"key":"HeartbeatInterval","readonly":false,"value":"300"},{"key":"AuthorizationKey","readonly":false}]}
 ```
+
+`wire_log` lines carry the frame exactly as it went over the WebSocket, as a
+string, with `direction` `out` (sent by the station) or `in` (received):
+
+```
+{"kind":"wire","station":"CP1","at":1792893141250,"direction":"out","frame":"[2,\"19\",\"Heartbeat\",{}]"}
+```
+
+They are never part of a snapshot. Frames can carry secrets the CSMS sets,
+such as `AuthorizationKey` or `BasicAuthPassword`.
 
 `plug_in` takes an optional EV. These are the defaults:
 

@@ -478,3 +478,35 @@ async fn given_describe_and_remove_with_ids_when_they_run_then_each_reply_carrie
     assert_eq!(described["id"], "d1");
     assert_eq!(removed["id"], "d2");
 }
+
+#[tokio::test]
+async fn given_a_client_logging_the_wire_when_a_station_boots_then_it_gets_the_boot_frames_both_ways()
+ {
+    let (csms, url) = fake_csms().await;
+    let daemon = daemon("wire-log", &url).await;
+    let mut client = connect(&daemon).await;
+    client.until("daemon").await;
+    client
+        .send(r#"{"command":"wire_log","on":true,"id":"w"}"#)
+        .await;
+    client.until("command_accepted").await;
+
+    client
+        .send(r#"{"command":"spawn","stations":[{"id":"CP1"}]}"#)
+        .await;
+    let (tcp, _) = bounded(csms.accept()).await.unwrap();
+    let station = bounded(tokio_tungstenite::accept_hdr_async(tcp, ocpp16))
+        .await
+        .unwrap();
+    tokio::spawn(answer_until_closed(station));
+
+    let sent = client.until("wire").await;
+    let received = client.until("wire").await;
+    assert_eq!(
+        (&sent["station"], &sent["direction"]),
+        (&"CP1".into(), &"out".into())
+    );
+    assert!(sent["frame"].as_str().unwrap().contains("BootNotification"));
+    assert_eq!(received["direction"], "in");
+    assert!(received["frame"].as_str().unwrap().starts_with("[3,"));
+}

@@ -51,6 +51,10 @@ it first, within 5 seconds:
    in time order. It is enough to rebuild the state of the fleet.
 3. Every event from then on.
 
+A client that sent `{"command":"wire_log","on":true}` also gets a `wire`
+line for every OCPP frame (see [Usage](usage.md)). They only flow while at
+least one client asks for them, and they count toward the limit below.
+
 A command that cannot run is answered with `command_rejected`, and `describe`
 with `station_described`, to the client that sent it only. A client that falls
 more than 10,000 lines behind is disconnected.
