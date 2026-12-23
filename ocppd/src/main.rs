@@ -57,7 +57,7 @@ async fn main() -> ExitCode {
     let Some(clients) = clients() else {
         return ExitCode::FAILURE;
     };
-    stdio::run(Shell::start(&clients), csms, saved).await
+    stdio::run(Shell::start(&clients), &clients, csms, saved).await
 }
 
 fn clients() -> Option<Handle> {
