@@ -19,6 +19,7 @@ type entry struct {
 	kind    string
 	text    string
 	isAlarm bool
+	wire    *wireFrame
 }
 
 func (e entry) spans() []draw.Span {
@@ -52,6 +53,10 @@ func logEntry(raw string, zone *time.Location) entry {
 	at, _ := event["at"].(float64)
 	station, _ := event["station"].(string)
 	kind, _ := event["kind"].(string)
+	clock := time.UnixMilli(int64(at)).In(zone).Format("15:04:05")
+	if kind == "wire" {
+		return wireEntry(station, clock, event)
+	}
 	var fields []string
 	for _, key := range slices.Sorted(maps.Keys(event)) {
 		if key != "at" && key != "station" && key != "kind" {
@@ -60,11 +65,21 @@ func logEntry(raw string, zone *time.Location) entry {
 	}
 	return entry{
 		station: station,
-		clock:   time.UnixMilli(int64(at)).In(zone).Format("15:04:05"),
+		clock:   clock,
 		kind:    kind,
 		text:    strings.Join(fields, " "),
 		isAlarm: kind == "connect_failed" || kind == "intent_rejected" || event["status"] == "Faulted",
 	}
+}
+
+func wireEntry(station, clock string, event map[string]any) entry {
+	direction, _ := event["direction"].(string)
+	frame, _ := event["frame"].(string)
+	e := entry{station: station, clock: clock, kind: "wire", text: frame}
+	if w, ok := parseWire(direction, frame); ok {
+		e.wire, e.kind, e.isAlarm = &w, w.label(), w.typeID == errorType
+	}
+	return e
 }
 
 func text(value any) string {
@@ -119,7 +134,7 @@ func (m Model) logStation() string {
 
 func (m Model) showsLog(e entry) bool {
 	station, filter := m.logStation(), m.filters[logPane].Value()
-	return (station == "" || e.station == station) && (filter == "" || matches(e.line(), filter))
+	return (station == "" || e.station == station) && (filter == "" || matches(e.line(), filter)) && m.showsWire(e)
 }
 
 func (m Model) shownLog() []entry {
@@ -130,4 +145,8 @@ func (m Model) shownLog() []entry {
 		}
 	}
 	return shown
+}
+
+func (m Model) showsWire(e entry) bool {
+	return m.heartbeats || !e.isHeartbeat()
 }

@@ -124,6 +124,18 @@ pub fn ocpp16(_: &Request, mut response: Response) -> Result<Response, ErrorResp
 }
 
 pub async fn tcp_daemon(token: &str) -> (Child, String) {
+    bounded(async {
+        loop {
+            let (mut child, address) = spawn_tcp_daemon(token);
+            if answers_hello(&mut child, &address, token).await {
+                return (child, address);
+            }
+        }
+    })
+    .await
+}
+
+fn spawn_tcp_daemon(token: &str) -> (Child, String) {
     let port = std::net::TcpListener::bind("127.0.0.1:0")
         .unwrap()
         .local_addr()
@@ -142,13 +154,28 @@ pub async fn tcp_daemon(token: &str) -> (Child, String) {
         .kill_on_drop(true)
         .spawn()
         .unwrap();
-    bounded(async {
-        while TcpStream::connect(&address).await.is_err() {
-            sleep(Duration::from_millis(20)).await;
-        }
-    })
-    .await;
     (child, address)
+}
+
+async fn answers_hello(child: &mut Child, address: &str, token: &str) -> bool {
+    loop {
+        if child.try_wait().unwrap().is_some() {
+            return false;
+        }
+        let Ok(stream) = TcpStream::connect(address).await else {
+            sleep(Duration::from_millis(20)).await;
+            continue;
+        };
+        let mut probe = client(stream);
+        probe
+            .send(&json!({"command": "hello", "token": token}).to_string())
+            .await;
+        let greeting = timeout(Duration::from_secs(1), probe.lines.next_line()).await;
+        let Ok(Ok(Some(line))) = greeting else {
+            return false;
+        };
+        return serde_json::from_str::<Value>(&line).is_ok_and(|line| line["kind"] == "daemon");
+    }
 }
 
 pub async fn answer_until_closed(mut station: WebSocketStream<TcpStream>) -> bool {

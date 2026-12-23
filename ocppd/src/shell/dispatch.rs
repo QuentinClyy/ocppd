@@ -1,11 +1,12 @@
+use crate::clients::client::Client;
 use crate::clients::daemon::greeting;
-use crate::clients::hub::{Client, Control};
+use crate::clients::hub::Control;
+use crate::clients::publisher::Publisher;
 use crate::csms::address::Csms;
 use crate::csms::saved;
 use crate::shell::commands::{self, Command, Stations};
 use crate::shell::rejection::Rejection;
 use crate::shell::reply::{Ticket, send};
-use ocppd_core::api::event::Event;
 use std::path::PathBuf;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
@@ -23,7 +24,7 @@ pub enum Ended {
 }
 
 pub struct Shell {
-    pub events: UnboundedSender<Event>,
+    pub events: Publisher,
     pub control: UnboundedSender<Control>,
     pub requests: UnboundedSender<Request>,
     inbox: UnboundedReceiver<Request>,
@@ -31,9 +32,9 @@ pub struct Shell {
 
 impl Shell {
     pub fn start() -> Shell {
-        let (events, event_inbox) = unbounded_channel();
+        let (events, published) = Publisher::new();
         let (control, control_inbox) = unbounded_channel();
-        tokio::spawn(crate::clients::hub::run(event_inbox, control_inbox));
+        tokio::spawn(crate::clients::hub::run(published, control_inbox));
         let (requests, inbox) = unbounded_channel();
         Shell {
             events,
@@ -58,7 +59,7 @@ impl Shell {
 async fn dispatch(
     mut csms: Csms,
     saved: PathBuf,
-    events: UnboundedSender<Event>,
+    events: Publisher,
     control: UnboundedSender<Control>,
     mut requests: UnboundedReceiver<Request>,
 ) -> Ended {
@@ -108,6 +109,10 @@ async fn dispatch(
                     })
                     .map_err(|err| Rejection::new(Some("set_csms"), None, err)),
             },
+            Ok(Command::WireLog(command)) => {
+                client.log_wire(command.on.then(|| events.subscribe_wire()));
+                Ok(())
+            }
             Ok(Command::Routed(command)) => commands::route(command, &stations, &mut ticket),
             Err(rejection) => Err(rejection),
         };
@@ -129,7 +134,7 @@ async fn forward(
     match (answer.await, ticket) {
         (Ok(line), Some(ticket)) => ticket.described(&line),
         (Ok(line), None) => {
-            let _ = client.send(line);
+            client.send(line);
         }
         (Err(_), Some(ticket)) => ticket.settle(Some("station stopped".into())),
         (Err(_), None) => send(

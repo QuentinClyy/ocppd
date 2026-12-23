@@ -1,10 +1,11 @@
+use crate::clients::publisher::{Direction, Publisher};
 use crate::csms::address::Csms;
 use crate::csms::basic_auth;
 use crate::csms::protocol::Protocol;
 use crate::csms::tls;
 use crate::shell::reply::Ticket;
 use futures_util::{SinkExt, StreamExt};
-use ocppd_core::api::event::{Event, Kind, LinkEvent};
+use ocppd_core::api::event::{Kind, LinkEvent};
 use ocppd_core::api::intent::Intent;
 use ocppd_core::api::io::{ConnectFailure, Input, Output};
 use ocppd_core::protocol::{v16, v201};
@@ -12,7 +13,7 @@ use ocppd_core::station::jitter::fraction;
 use ocppd_core::wire::frame;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::net::TcpStream;
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
+use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::oneshot;
 use tokio::time::{Instant, sleep, sleep_until};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
@@ -57,7 +58,7 @@ enum Wake {
 pub async fn run(
     mut protocol: Protocol,
     csms: Csms,
-    events: UnboundedSender<Event>,
+    events: Publisher,
     receiver: UnboundedReceiver<Order>,
     starts_online: bool,
 ) {
@@ -246,17 +247,22 @@ async fn execute(
     input: Input,
     ticket: Option<Ticket>,
     socket: &mut Option<Socket>,
-    events: &UnboundedSender<Event>,
+    events: &Publisher,
 ) -> Option<String> {
-    let outputs = protocol.handle(now_ms(), input);
+    let now = now_ms();
+    if let Input::Frame(text) = &input {
+        events.wire(&protocol.station().id, now, Direction::In, text);
+    }
+    let outputs = protocol.handle(now, input);
     if let Some(ticket) = ticket {
         ticket.settle(outputs.iter().find_map(refusal));
     }
     for output in outputs {
         match (output, socket.as_mut()) {
-            (Output::Emit(event), _) => emit(events, event),
+            (Output::Emit(event), _) => events.event(event),
             (Output::Send(frame), Some(open)) => {
                 let text = frame::serialize(&frame);
+                events.wire(&protocol.station().id, now, Direction::Out, &text);
                 if let Err(err) = open.send(Message::text(text)).await {
                     return Some(err.to_string());
                 }
@@ -337,12 +343,6 @@ async fn next_order(orders: &mut Orders) -> Option<Order> {
     match orders {
         Some(receiver) => receiver.recv().await,
         None => std::future::pending().await,
-    }
-}
-
-fn emit(events: &UnboundedSender<Event>, event: Event) {
-    if events.send(event).is_err() {
-        eprintln!("event dropped: writer stopped");
     }
 }
 

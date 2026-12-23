@@ -62,7 +62,7 @@ func (m Model) detailsScreen(rows int) []string {
 	s, _ := m.detailed()
 	var recent []string
 	for index := len(m.log) - 1; index >= 0 && len(recent) < recentLines; index-- {
-		if e := m.log[index]; e.station == s.ID {
+		if e := m.log[index]; e.station == s.ID && m.showsWire(e) {
 			spans := append([]draw.Span{{Text: "  " + e.clock + "  ", Style: draw.Dim}}, e.event()...)
 			recent = append([]string{draw.Row(spans)}, recent...)
 		}

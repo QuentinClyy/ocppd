@@ -31,6 +31,8 @@ var paneBindings = map[pane][]draw.Binding{
 		{Group: "copying", Keys: "V", Help: "select lines from here", Bar: "select"},
 		{Group: "copying", Keys: "y", Help: "copy the selection, or this line", Bar: "copy"},
 		{Group: "copying", Keys: "esc", Help: "drop the selection"},
+		{Group: "wire", Keys: "w", Help: "show / hide the OCPP frames", Bar: "wire"},
+		{Group: "wire", Keys: "H", Help: "show / hide heartbeat frames"},
 	},
 }
 
