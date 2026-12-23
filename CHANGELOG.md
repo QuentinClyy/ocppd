@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.1](https://github.com/QuentinClyy/ocppd/releases/tag/v0.8.1) - 2026-12-23
+
+### Performance
+
+- **repo**: sink csms with small buffers and a large backlog
+- **tui**: constant work per daemon event ([#30](https://github.com/QuentinClyy/ocppd/pull/30))
+- **daemon**: fast boots without client starvation ([#31](https://github.com/QuentinClyy/ocppd/pull/31))
+
+### Docs
+
+- **repo**: scale figures up to 100k stations
+
 ## [0.8.0](https://github.com/QuentinClyy/ocppd/releases/tag/v0.8.0) - 2026-12-23
 
 ### Features
