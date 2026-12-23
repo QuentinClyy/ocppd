@@ -1,14 +1,18 @@
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::{TcpListener, TcpSocket, TcpStream};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
 use tokio_tungstenite::tungstenite::http::HeaderValue;
+use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
 const NOW: &str = "2026-01-01T00:00:00Z";
+const BACKLOG: u32 = 65_535;
+const READ_BUFFER_BYTES: usize = 4 * 1024;
 
 #[tokio::main]
 async fn main() {
@@ -18,7 +22,7 @@ async fn main() {
         std::process::exit(2);
     };
     let interval: u32 = interval.parse().expect("interval in seconds");
-    let listener = TcpListener::bind(address).await.expect("bind");
+    let listener = listen(address.parse().expect("address as ip:port"));
     let calls = Arc::new(AtomicU64::new(0));
     let open = Arc::new(AtomicU64::new(0));
     tokio::spawn(report(calls.clone(), open.clone()));
@@ -28,6 +32,18 @@ async fn main() {
         };
         tokio::spawn(serve(tcp, interval, calls.clone(), open.clone()));
     }
+}
+
+fn listen(address: SocketAddr) -> TcpListener {
+    let socket = if address.is_ipv4() {
+        TcpSocket::new_v4()
+    } else {
+        TcpSocket::new_v6()
+    }
+    .expect("socket");
+    socket.set_reuseaddr(true).expect("reuse address");
+    socket.bind(address).expect("bind");
+    socket.listen(BACKLOG).expect("listen")
 }
 
 async fn report(calls: Arc<AtomicU64>, open: Arc<AtomicU64>) {
@@ -42,7 +58,12 @@ async fn report(calls: Arc<AtomicU64>, open: Arc<AtomicU64>) {
 }
 
 async fn serve(tcp: TcpStream, interval: u32, calls: Arc<AtomicU64>, open: Arc<AtomicU64>) {
-    let Ok(mut socket) = tokio_tungstenite::accept_hdr_async(tcp, echo_protocol).await else {
+    let config = WebSocketConfig::default()
+        .read_buffer_size(READ_BUFFER_BYTES)
+        .write_buffer_size(0);
+    let Ok(mut socket) =
+        tokio_tungstenite::accept_hdr_async_with_config(tcp, echo_protocol, Some(config)).await
+    else {
         return;
     };
     open.fetch_add(1, Ordering::Relaxed);
