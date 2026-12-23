@@ -2,6 +2,7 @@ use crate::clients::client::{Client, Outgoing};
 use crate::clients::hub::Control;
 use crate::clients::publisher::{Line, line};
 use crate::csms::link::now_ms;
+use futures_util::FutureExt;
 use serde_json::json;
 use tokio::sync::broadcast::Receiver;
 use tokio::sync::broadcast::error::RecvError;
@@ -10,6 +11,7 @@ use tokio::sync::oneshot;
 
 pub const OUTBOX_BACKLOG: usize = 10_000;
 const SNAPSHOT_BATCH: usize = 256;
+const WRITE_BATCH_BYTES: usize = 64 * 1024;
 
 pub struct Feed {
     snapshot: std::vec::IntoIter<String>,
@@ -33,6 +35,18 @@ pub async fn attach(control: &UnboundedSender<Control>) -> Option<(Client, Feed)
 }
 
 impl Feed {
+    pub async fn next_batch(&mut self) -> Option<String> {
+        let mut batch = String::from(&*self.next().await?);
+        while batch.len() < WRITE_BATCH_BYTES {
+            match self.next().now_or_never() {
+                Some(Some(line)) => batch.push_str(&line),
+                Some(None) => return None,
+                None => break,
+            }
+        }
+        Some(batch)
+    }
+
     pub async fn next(&mut self) -> Option<Line> {
         let mut batch = String::new();
         for line in self.snapshot.by_ref().take(SNAPSHOT_BATCH) {

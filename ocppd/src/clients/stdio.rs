@@ -49,8 +49,8 @@ async fn read(requests: UnboundedSender<Request>, client: Client) {
 
 async fn write(mut feed: Feed) {
     let mut stdout = tokio::io::stdout();
-    while let Some(line) = feed.next().await {
-        let written = match stdout.write_all(line.as_bytes()).await {
+    while let Some(batch) = feed.next_batch().await {
+        let written = match stdout.write_all(batch.as_bytes()).await {
             Ok(()) => stdout.flush().await,
             Err(err) => Err(err),
         };

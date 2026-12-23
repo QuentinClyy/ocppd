@@ -120,3 +120,24 @@ fn given_a_snapshot_of_more_than_one_batch_when_read_then_it_comes_in_batches_be
     assert_eq!(reads[1], "state\n");
     assert_eq!(reads[2], "event\n");
 }
+
+#[test]
+fn given_lines_already_waiting_when_a_batch_is_read_then_they_come_in_one_batch() {
+    let (_client, events, mut feed) = feed(4);
+    events.send("first\n".into()).unwrap();
+    events.send("second\n".into()).unwrap();
+
+    let batch = feed.next_batch().now_or_never().flatten();
+
+    assert_eq!(batch.as_deref(), Some("first\nsecond\n"));
+}
+
+#[test]
+fn given_one_line_waiting_when_a_batch_is_read_then_it_comes_at_once_without_waiting_for_more() {
+    let (_client, events, mut feed) = feed(4);
+    events.send("only\n".into()).unwrap();
+
+    let batch = feed.next_batch().now_or_never().flatten();
+
+    assert_eq!(batch.as_deref(), Some("only\n"));
+}

@@ -120,9 +120,9 @@ where
                 }
                 _ => return,
             },
-            line = feed.next() => match line {
-                Some(line) => {
-                    if write.write_all(line.as_bytes()).await.is_err() {
+            batch = feed.next_batch() => match batch {
+                Some(batch) => {
+                    if write.write_all(batch.as_bytes()).await.is_err() {
                         return;
                     }
                 }
