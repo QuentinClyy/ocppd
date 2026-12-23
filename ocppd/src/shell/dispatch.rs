@@ -8,6 +8,7 @@ use crate::shell::commands::{self, Command, Stations};
 use crate::shell::rejection::Rejection;
 use crate::shell::reply::{Ticket, send};
 use std::path::PathBuf;
+use tokio::runtime::Handle;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
 
@@ -31,10 +32,10 @@ pub struct Shell {
 }
 
 impl Shell {
-    pub fn start() -> Shell {
+    pub fn start(clients: &Handle) -> Shell {
         let (events, published) = Publisher::new();
         let (control, control_inbox) = unbounded_channel();
-        tokio::spawn(crate::clients::hub::run(published, control_inbox));
+        clients.spawn(crate::clients::hub::run(published, control_inbox));
         let (requests, inbox) = unbounded_channel();
         Shell {
             events,

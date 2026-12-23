@@ -27,10 +27,10 @@ One ocppd process against a CSMS that accepts everything, heartbeats every 10 s:
 
 | Fleet | Boot of all | Memory | Steady load |
 |---|---|---|---|
-| 10,000 stations | 5.3 s | 256 MB | 0.03 core |
-| 100,000 stations | 65 s | 2.8 GB | 0.16 core |
-| 10,000 charging, meter values every second | 4.3 s | 283 MB | 0.42 core, 11,000 calls/s |
-| 50,000 charging, meter values every 10 s | 32 s | 1.4 GB | 0.36 core, 10,000 calls/s |
+| 10,000 stations | 1.0 s | 282 MB | 0.03 core |
+| 100,000 stations | 8.2 s | 2.8 GB | 0.17 core |
+| 10,000 charging, meter values every second | 1.0 s | 310 MB | 0.68 core, 11,000 calls/s |
+| 50,000 charging, meter values every 10 s | 4.3 s | 1.4 GB | 0.50 core, 10,000 calls/s |
 
 More figures, and how to measure your own, are in [Simulation](docs/simulation.md#scale).
 

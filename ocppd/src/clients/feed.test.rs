@@ -10,6 +10,7 @@ fn feed(capacity: usize) -> (Client, Sender<Line>, Feed) {
         outbox: Some(outbox),
         events: receiver,
         wire: None,
+        ended: false,
     };
     (client, events, feed)
 }
@@ -140,4 +141,19 @@ fn given_one_line_waiting_when_a_batch_is_read_then_it_comes_at_once_without_wai
     let batch = feed.next_batch().now_or_never().flatten();
 
     assert_eq!(batch.as_deref(), Some("only\n"));
+}
+
+#[test]
+fn given_lines_waiting_when_the_feed_closes_then_the_batch_keeps_them_and_the_next_one_ends() {
+    let (client, events, mut feed) = feed(4);
+    events.send("first\n".into()).unwrap();
+    events.send("second\n".into()).unwrap();
+    drop((client, events));
+
+    let batches = [
+        feed.next_batch().now_or_never().flatten(),
+        feed.next_batch().now_or_never().flatten(),
+    ];
+
+    assert_eq!(batches, [Some("first\nsecond\n".into()), None]);
 }

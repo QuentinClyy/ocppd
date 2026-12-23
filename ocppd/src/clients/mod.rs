@@ -6,3 +6,4 @@ pub mod listen;
 pub mod publisher;
 pub mod snapshot;
 pub mod stdio;
+pub mod thread;

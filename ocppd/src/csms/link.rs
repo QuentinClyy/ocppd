@@ -1,6 +1,7 @@
 use crate::clients::publisher::{Direction, Publisher};
 use crate::csms::address::Csms;
 use crate::csms::basic_auth;
+use crate::csms::ports;
 use crate::csms::protocol::Protocol;
 use crate::csms::tls;
 use crate::shell::reply::Ticket;
@@ -21,7 +22,7 @@ use tokio_tungstenite::tungstenite::handshake::client::Request;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use tokio_tungstenite::tungstenite::{self, Message};
-use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async_tls_with_config};
+use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, client_async_tls_with_config};
 
 const RECONNECT_DELAY: Duration = Duration::from_secs(5);
 const MAX_RECONNECT_DELAY: Duration = Duration::from_secs(300);
@@ -211,7 +212,20 @@ async fn connect(url: &str, protocol: &Protocol) -> Result<Socket, String> {
         true => Some(tls::connector(protocol).map_err(|err| err.to_string())?),
         false => None,
     };
-    let connected = connect_async_tls_with_config(request, Some(socket_config()), false, tls).await;
+    let host = request
+        .uri()
+        .host()
+        .unwrap_or_default()
+        .trim_matches(['[', ']'])
+        .to_owned();
+    let port = request
+        .uri()
+        .port_u16()
+        .unwrap_or(if secure { 443 } else { 80 });
+    let stream = ports::dial(&host, port)
+        .await
+        .map_err(|err| tungstenite::Error::Io(err).to_string())?;
+    let connected = client_async_tls_with_config(request, stream, Some(socket_config()), tls).await;
     let (socket, _) = connected.map_err(|err| err.to_string())?;
     Ok(socket)
 }

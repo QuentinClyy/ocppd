@@ -1,8 +1,9 @@
-use crate::clients::publisher::{Line, line};
+use crate::clients::publisher::{Line, Published, line};
 use crate::clients::snapshot::Snapshot;
-use ocppd_core::api::event::Event;
+use crate::csms::link::now_ms;
+use serde_json::json;
 use tokio::sync::broadcast;
-use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::mpsc::{Receiver, UnboundedReceiver};
 use tokio::sync::oneshot;
 
 const EVENT_BACKLOG: usize = 4_096;
@@ -15,13 +16,13 @@ pub enum Control {
     Forget(String, oneshot::Sender<()>),
 }
 
-pub async fn run(mut events: UnboundedReceiver<Event>, mut control: UnboundedReceiver<Control>) {
+pub async fn run(mut events: Receiver<Published>, mut control: UnboundedReceiver<Control>) {
     let (feed, _) = broadcast::channel(EVENT_BACKLOG);
     let mut snapshot = Snapshot::default();
     let mut greeting: Option<String> = None;
     loop {
         tokio::select! {
-            Some(event) = events.recv() => publish(&mut snapshot, &feed, &event),
+            Some(published) = events.recv() => publish(&mut snapshot, &feed, published),
             Some(message) = control.recv() => match message {
                 Control::Attach(reply) => {
                     let lines = greeting.iter().cloned().chain(snapshot.lines()).collect();
@@ -32,8 +33,8 @@ pub async fn run(mut events: UnboundedReceiver<Event>, mut control: UnboundedRec
                     greeting = Some(text);
                 }
                 Control::Forget(station, done) => {
-                    while let Ok(event) = events.try_recv() {
-                        publish(&mut snapshot, &feed, &event);
+                    while let Ok(published) = events.try_recv() {
+                        publish(&mut snapshot, &feed, published);
                     }
                     snapshot.forget(&station);
                     let _ = done.send(());
@@ -44,8 +45,14 @@ pub async fn run(mut events: UnboundedReceiver<Event>, mut control: UnboundedRec
     }
 }
 
-fn publish(snapshot: &mut Snapshot, feed: &broadcast::Sender<Line>, event: &Event) {
-    let Some(line) = line(event) else {
+fn publish(snapshot: &mut Snapshot, feed: &broadcast::Sender<Line>, published: Published) {
+    let line = match published {
+        Published::Event(event) => line(&event),
+        Published::Skipped(count) => {
+            line(&json!({"kind": "events_skipped", "at": now_ms(), "count": count}))
+        }
+    };
+    let Some(line) = line else {
         return;
     };
     snapshot.apply(line.trim_end());

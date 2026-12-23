@@ -53,21 +53,20 @@ station is simulated.
 ## Scale
 
 One process against a CSMS that accepts everything, heartbeats every 10 s.
-ocppd runs its stations on a single thread, so a load of 1 core is its
-ceiling; the machine had 20.
+Stations run on one thread, so 1 core, about 15 000 calls/s, is their
+ceiling; clients are served on another. The machine had 20.
 
 | Stations | Boot of all | Memory | Steady load |
 |---|---|---|---|
-| 1 000 | 0.2 s | 34 MB | 0.01 core |
-| 10 000 | 5.3 s | 256 MB | 0.03 core |
-| 25 000 | 16 s | 710 MB | 0.06 core |
-| 50 000 | 32 s | 1.4 GB | 0.09 core |
-| 100 000 | 65 s | 2.8 GB | 0.16 core |
-| 10 000 on 2.0.1 | 3.6 s | 592 MB | 0.04 core |
-| 5 000 on 1.6 + 5 000 on 2.0.1 | 4.4 s | 431 MB | 0.04 core |
-| 10 000 charging, meter values every 10 s | 3.3 s | 275 MB | 0.08 core, 2 000 calls/s |
-| 10 000 charging, meter values every second | 4.3 s | 283 MB | 0.42 core, 11 000 calls/s |
-| 50 000 charging, meter values every 10 s | 32 s | 1.4 GB | 0.36 core, 10 000 calls/s |
+| 1 000 | 0.2 s | 33 MB | 0.01 core |
+| 10 000 | 1.0 s | 282 MB | 0.03 core |
+| 25 000 | 2.3 s | 706 MB | 0.06 core |
+| 100 000 | 8.2 s | 2.8 GB | 0.17 core |
+| 10 000 on 2.0.1 | 1.3 s | 617 MB | 0.04 core |
+| 5 000 on 1.6 + 5 000 on 2.0.1 | 1.2 s | 450 MB | 0.03 core |
+| 10 000 charging, meter values every 10 s | 0.9 s | 299 MB | 0.11 core, 2 000 calls/s |
+| 10 000 charging, meter values every second | 1.0 s | 310 MB | 0.68 core, 11 000 calls/s |
+| 50 000 charging, meter values every 10 s | 4.3 s | 1.4 GB | 0.50 core, 10 000 calls/s |
 
 [Daemon](daemon.md) clients: one attaching to 20 000 stations gets their
 100 000-line snapshot in about 20 ms. With 10 000 stations sending a heartbeat

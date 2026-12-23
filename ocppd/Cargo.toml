@@ -9,6 +9,7 @@ vendored = ["ocppd-core/vendored", "native-tls/vendored"]
 
 [dependencies]
 futures-util = "0.3.34"
+libc = "0.2"
 native-tls = "0.2"
 ocppd-core = { path = "../ocppd-core" }
 serde = { version = "1", features = ["derive"] }

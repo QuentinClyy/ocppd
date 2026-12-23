@@ -1,9 +1,12 @@
 use ocppd_core::api::event::Event;
 use serde::Serialize;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::broadcast;
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+use tokio::sync::mpsc::error::TrySendError;
+use tokio::sync::mpsc::{Receiver, Sender, channel};
 
+const EVENT_QUEUE: usize = 1_000_000;
 const WIRE_BACKLOG: usize = 1_024;
 
 pub type Line = Arc<str>;
@@ -24,17 +27,36 @@ pub struct Wire {
     pub frame: String,
 }
 
+#[derive(Debug, PartialEq)]
+pub enum Published {
+    Event(Event),
+    Skipped(u64),
+}
+
 #[derive(Clone)]
 pub struct Publisher {
-    events: UnboundedSender<Event>,
+    events: Sender<Published>,
+    skipped: Arc<AtomicU64>,
     wire: broadcast::Sender<Line>,
 }
 
 impl Publisher {
-    pub fn new() -> (Publisher, UnboundedReceiver<Event>) {
-        let (events, inbox) = unbounded_channel();
+    pub fn new() -> (Publisher, Receiver<Published>) {
+        Publisher::queued(EVENT_QUEUE)
+    }
+
+    fn queued(capacity: usize) -> (Publisher, Receiver<Published>) {
+        let (events, inbox) = channel(capacity);
         let (wire, _) = broadcast::channel(WIRE_BACKLOG);
-        (Publisher { events, wire }, inbox)
+        let skipped = Arc::new(AtomicU64::new(0));
+        (
+            Publisher {
+                events,
+                skipped,
+                wire,
+            },
+            inbox,
+        )
     }
 
     pub fn subscribe_wire(&self) -> broadcast::Receiver<Line> {
@@ -42,8 +64,24 @@ impl Publisher {
     }
 
     pub fn event(&self, event: Event) {
-        if self.events.send(event).is_err() {
-            eprintln!("event dropped: hub stopped");
+        let skipped = self.skipped.swap(0, Ordering::Relaxed);
+        if skipped > 0 && !self.queue(Published::Skipped(skipped)) {
+            self.skipped.fetch_add(skipped + 1, Ordering::Relaxed);
+            return;
+        }
+        if !self.queue(Published::Event(event)) {
+            self.skipped.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    fn queue(&self, published: Published) -> bool {
+        match self.events.try_send(published) {
+            Err(TrySendError::Full(_)) => false,
+            Err(TrySendError::Closed(_)) => {
+                eprintln!("event dropped: hub stopped");
+                true
+            }
+            Ok(()) => true,
         }
     }
 

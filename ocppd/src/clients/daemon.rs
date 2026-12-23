@@ -6,10 +6,12 @@ use crate::shell::dispatch::{Request, SHUTDOWN, Shell};
 use serde_json::json;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use tokio::runtime::Handle;
 use tokio::signal::unix::{SignalKind, signal};
 
 pub async fn run(
     shell: Shell,
+    clients: &Handle,
     csms: Csms,
     saved: PathBuf,
     addresses: &[Address],
@@ -24,7 +26,8 @@ pub async fn run(
     };
     let mut sockets: Vec<PathBuf> = Vec::new();
     for address in addresses {
-        let listener = match listen::bind(address).await {
+        let bound = clients.spawn(listen::bind(address.clone())).await;
+        let listener = match bound.unwrap_or_else(|err| Err(std::io::Error::other(err))) {
             Ok(listener) => listener,
             Err(err) => {
                 eprintln!("ocppd: cannot listen on {address}: {err}");
@@ -39,7 +42,7 @@ pub async fn run(
             }
             Address::Tcp(_) => token.clone(),
         };
-        tokio::spawn(listen::serve(listener, session.clone(), client_token));
+        clients.spawn(listen::serve(listener, session.clone(), client_token));
     }
     drop(session);
     let requests = shell.requests.clone();
