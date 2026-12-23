@@ -19,7 +19,20 @@ thousand, OCPP 1.6J or 2.0.1, from a terminal or a script.
   EVs, faults and power cuts are commands you send.
 - **Interactive or scriptable.** A terminal UI drives the fleet with a few
   keys; a script sends JSON lines on stdin and reads events on stdout.
-- **Light.** A thousand stations take about 30 MB.
+- **Light.** 100,000 stations run in one process, on one core, in 2.8 GB.
+
+## Scale
+
+One ocppd process against a CSMS that accepts everything, heartbeats every 10 s:
+
+| Fleet | Boot of all | Memory | Steady load |
+|---|---|---|---|
+| 10,000 stations | 5.3 s | 256 MB | 0.03 core |
+| 100,000 stations | 65 s | 2.8 GB | 0.16 core |
+| 10,000 charging, meter values every second | 4.3 s | 283 MB | 0.42 core, 11,000 calls/s |
+| 50,000 charging, meter values every 10 s | 32 s | 1.4 GB | 0.36 core, 10,000 calls/s |
+
+More figures, and how to measure your own, are in [Simulation](docs/simulation.md#scale).
 
 ## Install
 
