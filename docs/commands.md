@@ -22,7 +22,8 @@ it is installed beside ocppd or on the `PATH`. Otherwise, or with `--json`,
 ocppd reads commands from stdin, one JSON object per line, and writes events to
 stdout, one JSON object per line. Connection logs go to stderr. It exits when
 stdin is closed and every station has stopped. A pipe or a redirect always
-gets JSON lines.
+gets JSON lines. A slow reader gets up to 1,000,000 events held for it, then
+an `events_skipped` line counting those it missed.
 
 | Exit status | Meaning |
 |---|---|
