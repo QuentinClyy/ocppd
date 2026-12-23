@@ -198,7 +198,7 @@ func Test_given_the_daemon_line_when_received_then_the_header_shows_its_url_and_
 	next, _ := m.Update(ocppd.EventMsg(`{"kind":"daemon","csms":"ws://steve/ocpp","version":"0.2.0"}`))
 
 	m = next.(Model)
-	if m.csms != "ws://steve/ocpp" || len(m.log) != 0 {
+	if m.csms != "ws://steve/ocpp" || len(m.log.Lines()) != 0 {
 		t.Fatalf("csms %q, log %v", m.csms, m.log)
 	}
 }

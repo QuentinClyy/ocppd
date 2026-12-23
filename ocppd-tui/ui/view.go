@@ -8,7 +8,7 @@ import (
 )
 
 func render(m Model) string {
-	return strings.Join(highlight(frame(m), m.sel), "\n")
+	return strings.Join(m.sel.Highlight(frame(m)), "\n")
 }
 
 func frame(m Model) []string {
@@ -110,8 +110,8 @@ func (m Model) bar() string {
 			draw.Hint{Keys: "esc", Action: "close"})
 	case m.details != nil:
 		return m.details.KeyBar(m.width)
-	case m.isSelecting:
-		newest, oldest := m.selection()
+	case m.log.Selecting():
+		newest, oldest := m.log.Selection()
 		return draw.Hints(draw.Hint{Keys: "j k", Action: "extend"},
 			draw.Hint{Keys: "y", Action: "copy " + draw.Plural(oldest-newest+1, "line")}, draw.Hint{Keys: "esc", Action: "cancel"})
 	}

@@ -117,7 +117,7 @@ func Test_given_a_description_when_received_then_it_is_not_logged(t *testing.T) 
 
 	m = receive(m, described)
 
-	if len(m.log) != 0 {
+	if len(m.log.Lines()) != 0 {
 		t.Fatalf("got %v", m.log)
 	}
 }

@@ -1,11 +1,10 @@
 package ui
 
 import (
-	"strings"
-
 	"github.com/QuentinClyy/ocppd/ocppd-tui/fleet"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/command"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/filter"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/motion"
 )
 
@@ -16,10 +15,10 @@ type row struct {
 	connector int
 }
 
-func rows(f fleet.Fleet, expanded map[string]bool, filter string) []row {
+func rows(f fleet.Fleet, expanded map[string]bool, text string) []row {
 	var visible []row
 	for index, s := range f.Stations {
-		if !matches(s.ID+" "+s.Ocpp, filter) {
+		if !filter.Matches(s.ID+" "+s.Ocpp, text) {
 			continue
 		}
 		visible = append(visible, row{index, stationRow})
@@ -31,10 +30,6 @@ func rows(f fleet.Fleet, expanded map[string]bool, filter string) []row {
 		}
 	}
 	return visible
-}
-
-func matches(text, filter string) bool {
-	return strings.Contains(strings.ToLower(text), strings.ToLower(strings.TrimSpace(filter)))
 }
 
 func (m Model) visibleRows() []row {

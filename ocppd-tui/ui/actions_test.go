@@ -114,7 +114,7 @@ func Test_given_a_lost_daemon_when_an_action_runs_then_the_bar_does_not_say_it_w
 
 	m = press(m, "x", "x")
 
-	if m.notice != "" || !strings.Contains(m.log[len(m.log)-1].text, "broken pipe") {
+	if m.notice != "" || !strings.Contains(m.log.Lines()[len(m.log.Lines())-1].Text, "broken pipe") {
 		t.Fatalf("notice %q, log %v", m.notice, m.log)
 	}
 }

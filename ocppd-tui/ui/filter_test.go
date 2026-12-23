@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/logpane"
 	"strings"
 	"testing"
 )
@@ -55,27 +56,27 @@ func Test_given_a_filter_when_esc_then_it_is_cleared(t *testing.T) {
 
 func Test_given_the_log_focused_when_filtered_then_only_matching_lines_and_the_title_shows_it(t *testing.T) {
 	m := sized(mixedVersions(), 80, 24)
-	m.log = []entry{{text: "boot_status"}, {text: "meter_sample"}, {text: "meter_sample"}}
+	m.log = logOf(logpane.Line{Text: "boot_status"}, logpane.Line{Text: "meter_sample"}, logpane.Line{Text: "meter_sample"})
 
 	m = press(m, keys([]string{"tab", "/"}, typed("meter"), []string{"enter"})...)
 
 	text := strings.Join(screen(m, 80, 24), "\n")
-	if len(m.shownLog()) != 2 || !strings.Contains(text, "/meter") {
-		t.Fatalf("got %v in\n%s", m.shownLog(), text)
+	if len(m.log.Shown(m.logFilter())) != 2 || !strings.Contains(text, "/meter") {
+		t.Fatalf("got %v in\n%s", m.log.Shown(m.logFilter()), text)
 	}
 }
 
 func Test_given_a_filtered_log_with_a_raised_cursor_when_a_hidden_line_arrives_then_the_cursor_stays(t *testing.T) {
 	m := sized(mixedVersions(), 80, 24)
 	for range 40 {
-		m.log = appendLog(m.log, entry{text: "meter_sample"})
+		m.log = m.log.Add(logpane.Note("meter_sample"), logpane.Filter{})
 	}
 	m = press(m, keys([]string{"tab", "/"}, typed("meter"), []string{"enter", "k"})...)
 
-	m = m.addLog(entry{text: "boot_status"})
+	m = m.addLog(logpane.Note("boot_status"))
 
-	if m.logCursor != 1 {
-		t.Fatalf("got %d", m.logCursor)
+	if m.log.Cursor() != 1 {
+		t.Fatalf("got %d", m.log.Cursor())
 	}
 }
 

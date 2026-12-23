@@ -3,6 +3,8 @@ package ui
 import (
 	"strings"
 	"testing"
+
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/logpane"
 )
 
 func wireLine(station, direction, frame string) string {
@@ -15,15 +17,15 @@ func quoted(frame string) string {
 
 func logged(m Model, lines ...string) Model {
 	for _, line := range lines {
-		m = m.addLog(m.named(logEntry(line, m.zone)))
+		m = m.addLog(logpane.Parse(line, m.zone))
 	}
 	return m
 }
 
 func kinds(m Model) []string {
 	var shown []string
-	for _, e := range m.shownLog() {
-		shown = append(shown, e.kind)
+	for _, e := range m.log.Shown(m.logFilter()) {
+		shown = append(shown, e.Kind)
 	}
 	return shown
 }
@@ -71,9 +73,9 @@ func Test_given_a_csms_call_answered_with_an_error_when_logged_then_the_error_is
 		wireLine("CP1", "out", `[4,"c1","NotSupported","",{}]`),
 	)
 
-	last := m.shownLog()[1]
-	if last.kind != "→ Reset error" || !last.isAlarm {
-		t.Fatalf("got %q alarm=%v", last.kind, last.isAlarm)
+	last := m.log.Shown(m.logFilter())[1]
+	if last.Kind != "→ Reset error" || !last.IsAlarm {
+		t.Fatalf("got %q alarm=%v", last.Kind, last.IsAlarm)
 	}
 }
 
@@ -111,8 +113,8 @@ func Test_given_a_result_without_a_logged_call_when_logged_then_it_shows_as_a_re
 
 	m = logged(m, wireLine("CP1", "in", `[3,"9",{}]`))
 
-	e := m.shownLog()[0]
-	if e.kind != "← result" || e.text != `[3,"9",{}]` {
-		t.Fatalf("got %q %q", e.kind, e.text)
+	e := m.log.Shown(m.logFilter())[0]
+	if e.Kind != "← result" || e.Text != `[3,"9",{}]` {
+		t.Fatalf("got %q %q", e.Kind, e.Text)
 	}
 }

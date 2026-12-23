@@ -5,7 +5,6 @@ import (
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/command"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/form"
-	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/motion"
 )
 
 func (m Model) typeIn(msg tea.Msg) (Model, tea.Cmd, bool) {
@@ -52,9 +51,9 @@ func (m Model) key(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	case "tab", "shift+tab":
 		m.focus = (m.focus + 1) % paneCount
 	case "h", "left":
-		m = m.showLog(false)
+		m.log = m.log.ShowStation(false)
 	case "l", "right":
-		m = m.showLog(true)
+		m.log = m.log.ShowStation(true)
 	case "/":
 		m.filtering = true
 	case "z":
@@ -109,25 +108,4 @@ func (m Model) fleetKey(key string) (Model, tea.Cmd) {
 		return m.openActions(at).actionKey(key)
 	}
 	return m.move(key), nil
-}
-
-func (m Model) logKey(key string) (Model, tea.Cmd) {
-	last := len(m.shownLog()) - 1
-	if index, ok := motion.Move(key, last-m.logCursor, last, m.paneRows(logPane)); ok {
-		return m.moveLog(last - index), nil
-	}
-	switch key {
-	case "V":
-		m.isSelecting, m.logAnchor = !m.isSelecting, m.logCursor
-	case "esc":
-		m.isSelecting = false
-	case "y":
-		return m.copyLines(m.selection())
-	case "w":
-		return m.toggleWireLog(), nil
-	case "H":
-		m.heartbeats = !m.heartbeats
-		return m.resetLog(), nil
-	}
-	return m, nil
 }

@@ -8,7 +8,10 @@ import (
 	"github.com/QuentinClyy/ocppd/ocppd-tui/fleet"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ocppd"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/drag"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/filter"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/form"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/logpane"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/station"
 )
 
@@ -19,19 +22,12 @@ type Model struct {
 	daemon      string
 	send        func(string) error
 	zone        *time.Location
-	log         []entry
-	calls       map[string]wireFrame
+	log         logpane.Pane
 	wireLog     bool
-	heartbeats  bool
 	fleet       fleet.Fleet
 	expanded    map[string]bool
 	cursor      int
 	fleetScroll int
-	byStation   bool
-	logOffset   int
-	logCursor   int
-	logAnchor   int
-	isSelecting bool
 	notice      string
 	help        bool
 	helpTop     int
@@ -40,7 +36,7 @@ type Model struct {
 	filtering   bool
 	zoomed      bool
 	dragging    bool
-	sel         selection
+	sel         drag.Selection
 	sideWidth   int
 	bottomRows  int
 	form        *form.Form
@@ -54,7 +50,7 @@ type Model struct {
 }
 
 func New(send func(string) error) Model {
-	return Model{send: send, zone: time.Local, expanded: map[string]bool{}, calls: map[string]wireFrame{}, filters: [paneCount]textinput.Model{newFilter(), newFilter()}}
+	return Model{send: send, zone: time.Local, expanded: map[string]bool{}, filters: [paneCount]textinput.Model{filter.New(), filter.New()}}
 }
 
 func (m Model) Expecting(version string) Model {
@@ -92,7 +88,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseReleaseMsg:
 		return m.lift()
 	case ocppd.EventMsg:
-		if g, ok := parseGreeting(string(msg)); ok {
+		if g, ok := ocppd.ParseGreeting(string(msg)); ok {
 			return m.greet(g)
 		}
 		m = m.observe(string(msg))
@@ -100,7 +96,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.fleet.Apply(string(msg))
-		m = m.addLog(m.named(logEntry(string(msg), m.zone)))
+		m = m.addLog(logpane.Parse(string(msg), m.zone))
 	case ocppd.ClosedMsg:
 		m.lost = !m.stopping
 		return m, tea.Quit
@@ -114,7 +110,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m Model) sendLine(line string) Model {
 	if err := m.send(line); err != nil {
 		m.notice = ""
-		m = m.addLog(entry{text: "send: " + err.Error()})
+		m = m.addLog(logpane.Note("send: " + err.Error()))
 	}
 	return m
 }
