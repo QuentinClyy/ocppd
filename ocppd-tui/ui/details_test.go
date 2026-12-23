@@ -84,7 +84,7 @@ func Test_given_a_station_with_events_when_its_details_are_drawn_then_its_last_t
 const described = `{"station":"CP1","at":1,"kind":"station_described","ocpp":"1.6","vendor":"ACME","model":"WB22","firmware_version":"2.4.0","csms":"ws://csms/CP1","configuration":[]}`
 
 func receive(m Model, line string) Model {
-	next, _ := m.Update(ocppd.EventMsg(line))
+	next, _ := m.Update(ocppd.EventsMsg{line})
 	return next.(Model)
 }
 

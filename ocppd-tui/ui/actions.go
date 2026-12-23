@@ -19,7 +19,7 @@ func (m Model) openActions(at command.Target) Model {
 func (m Model) station(id string) (fleet.Station, bool) {
 	for _, s := range m.fleet.Stations {
 		if s.ID == id {
-			return s, true
+			return *s, true
 		}
 	}
 	return fleet.Station{}, false

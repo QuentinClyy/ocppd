@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"net"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -54,7 +55,7 @@ func Test_given_a_daemon_that_writes_then_closes_when_forwarded_then_its_lines_t
 	conn.Write([]byte(`{"kind":"daemon","csms":"ws://x","version":"0.2.0"}` + "\n"))
 	conn.Close()
 
-	if got := next(t, messages); got != EventMsg(`{"kind":"daemon","csms":"ws://x","version":"0.2.0"}`) {
+	if got, _ := next(t, messages).(EventsMsg); !slices.Equal(got, EventsMsg{`{"kind":"daemon","csms":"ws://x","version":"0.2.0"}`}) {
 		t.Fatalf("got %v", got)
 	}
 	if _, closed := next(t, messages).(ClosedMsg); !closed {
@@ -124,5 +125,22 @@ func Test_given_the_socket_variables_when_the_default_socket_is_chosen_then_in_t
 		if socket != c.want {
 			t.Fatalf("%v: got %q", c.env, socket)
 		}
+	}
+}
+
+func Test_given_lines_written_together_when_forwarded_then_one_batch_holds_them(t *testing.T) {
+	listener, address := server(t, "unix")
+	connection, err := Connect(address, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, _ := accept(t, listener)
+	messages := make(chan tea.Msg, 4)
+
+	conn.Write([]byte("a\nb\nc\n"))
+	connection.Forward(func(msg tea.Msg) { messages <- msg })
+
+	if got, _ := next(t, messages).(EventsMsg); !slices.Equal(got, EventsMsg{"a", "b", "c"}) {
+		t.Fatalf("got %v", got)
 	}
 }

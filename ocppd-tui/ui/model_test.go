@@ -19,7 +19,7 @@ func charging() Model {
 		`{"station":"CP1","at":4,"kind":"transaction_started","connector":1,"transaction_id":1042}`,
 		`{"station":"CP1","at":5,"kind":"meter_sample","connector":1,"register_wh":9.0,"power_w":11000.0,"soc":0.47}`,
 	} {
-		next, _ := m.Update(ocppd.EventMsg(line))
+		next, _ := m.Update(ocppd.EventsMsg{line})
 		m = next.(Model)
 	}
 	return expandAll(m)
@@ -137,7 +137,7 @@ func Test_given_q_when_pressed_then_the_program_quits(t *testing.T) {
 
 func greeted(expected, daemon string) Model {
 	m := charging().Expecting(expected)
-	next, _ := m.Update(ocppd.EventMsg(`{"kind":"daemon","csms":"ws://x","version":"` + daemon + `"}`))
+	next, _ := m.Update(ocppd.EventsMsg{`{"kind":"daemon","csms":"ws://x","version":"` + daemon + `"}`})
 	return next.(Model)
 }
 
@@ -195,7 +195,7 @@ func Test_given_no_shutdown_when_the_connection_closes_then_it_quits_and_reports
 func Test_given_the_daemon_line_when_received_then_the_header_shows_its_url_and_the_log_skips_it(t *testing.T) {
 	m, _ := recording()
 
-	next, _ := m.Update(ocppd.EventMsg(`{"kind":"daemon","csms":"ws://steve/ocpp","version":"0.2.0"}`))
+	next, _ := m.Update(ocppd.EventsMsg{`{"kind":"daemon","csms":"ws://steve/ocpp","version":"0.2.0"}`})
 
 	m = next.(Model)
 	if m.csms != "ws://steve/ocpp" || len(m.log.Lines()) != 0 {
@@ -207,7 +207,7 @@ func Test_given_a_daemon_without_a_csms_when_it_greets_then_the_csms_screen_open
 	m, _ := recording()
 	m = sized(m, 100, 30)
 
-	next, _ := m.Update(ocppd.EventMsg(`{"kind":"daemon","csms":"","wss":"","version":"0.2.0"}`))
+	next, _ := m.Update(ocppd.EventsMsg{`{"kind":"daemon","csms":"","wss":"","version":"0.2.0"}`})
 
 	if text := strings.Join(screen(next.(Model), 100, 30), "\n"); !strings.Contains(text, "What is the address of the CSMS?") {
 		t.Fatalf("got\n%s", text)
@@ -216,9 +216,9 @@ func Test_given_a_daemon_without_a_csms_when_it_greets_then_the_csms_screen_open
 
 func Test_given_a_csms_saved_when_the_daemon_greets_again_then_the_header_shows_both_and_the_bar_says_so(t *testing.T) {
 	m, _ := recording()
-	next, _ := m.Update(ocppd.EventMsg(`{"kind":"daemon","csms":"ws://a","wss":"","version":"0.2.0"}`))
+	next, _ := m.Update(ocppd.EventsMsg{`{"kind":"daemon","csms":"ws://a","wss":"","version":"0.2.0"}`})
 
-	next, _ = next.(Model).Update(ocppd.EventMsg(`{"kind":"daemon","csms":"ws://a","wss":"wss://b","version":"0.2.0"}`))
+	next, _ = next.(Model).Update(ocppd.EventsMsg{`{"kind":"daemon","csms":"ws://a","wss":"wss://b","version":"0.2.0"}`})
 
 	m = next.(Model)
 	if header := screen(m, 100, 24)[0]; !strings.Contains(header, "ws://a · wss://b") || !strings.Contains(m.bar(), "csms saved") {
@@ -228,7 +228,7 @@ func Test_given_a_csms_saved_when_the_daemon_greets_again_then_the_header_shows_
 
 func Test_given_the_fleet_when_S_then_the_csms_screen_opens_with_the_daemon_address(t *testing.T) {
 	m, _ := recording()
-	next, _ := sized(m, 100, 30).Update(ocppd.EventMsg(`{"kind":"daemon","csms":"ws://a","wss":"","version":"0.2.0"}`))
+	next, _ := sized(m, 100, 30).Update(ocppd.EventsMsg{`{"kind":"daemon","csms":"ws://a","wss":"","version":"0.2.0"}`})
 
 	m = press(next.(Model), "S")
 

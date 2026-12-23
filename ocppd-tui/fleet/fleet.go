@@ -24,7 +24,7 @@ type Station struct {
 }
 
 type Fleet struct {
-	Stations []Station
+	Stations []*Station
 }
 
 func (f *Fleet) Apply(raw string) (string, bool) {
@@ -37,7 +37,7 @@ func (f *Fleet) Apply(raw string) (string, bool) {
 }
 
 func (f *Fleet) Remove(id string) {
-	f.Stations = slices.DeleteFunc(f.Stations, func(s Station) bool { return s.ID == id })
+	f.Stations = slices.DeleteFunc(f.Stations, func(s *Station) bool { return s.ID == id })
 }
 
 var tracked = map[string]bool{
@@ -96,11 +96,11 @@ func (f *Fleet) apply(e event) {
 }
 
 func (f *Fleet) station(id string) *Station {
-	index, found := slices.BinarySearchFunc(f.Stations, id, func(s Station, id string) int { return naturalCompare(s.ID, id) })
+	index, found := slices.BinarySearchFunc(f.Stations, id, func(s *Station, id string) int { return naturalCompare(s.ID, id) })
 	if !found {
-		f.Stations = slices.Insert(f.Stations, index, Station{ID: id})
+		f.Stations = slices.Insert(f.Stations, index, &Station{ID: id})
 	}
-	return &f.Stations[index]
+	return f.Stations[index]
 }
 
 func (s *Station) down() string {

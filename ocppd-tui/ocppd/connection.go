@@ -3,6 +3,7 @@ package ocppd
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -12,7 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-type EventMsg string
+type EventsMsg []string
 
 type ClosedMsg struct{ Err error }
 
@@ -69,10 +70,31 @@ func (c *Connection) Close() {
 }
 
 func readLines(reader io.Reader, send func(tea.Msg)) error {
-	lines := bufio.NewScanner(reader)
-	lines.Buffer(make([]byte, 64*1024), 1024*1024)
-	for lines.Scan() {
-		send(EventMsg(lines.Text()))
+	buffered := bufio.NewReaderSize(reader, 64*1024)
+	for {
+		batch, err := readBatch(buffered)
+		if len(batch) > 0 {
+			send(batch)
+		}
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
 	}
-	return lines.Err()
+}
+
+func readBatch(buffered *bufio.Reader) (EventsMsg, error) {
+	var batch EventsMsg
+	for {
+		line, err := buffered.ReadString('\n')
+		if err != nil {
+			return batch, err
+		}
+		batch = append(batch, strings.TrimSuffix(line, "\n"))
+		if buffered.Buffered() == 0 {
+			return batch, nil
+		}
+	}
 }

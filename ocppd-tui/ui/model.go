@@ -87,16 +87,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m = m.motion(msg)
 	case tea.MouseReleaseMsg:
 		return m.lift()
-	case ocppd.EventMsg:
-		if g, ok := ocppd.ParseGreeting(string(msg)); ok {
-			return m.greet(g)
+	case ocppd.EventsMsg:
+		var cmds []tea.Cmd
+		for _, line := range msg {
+			var cmd tea.Cmd
+			m, cmd = m.event(line)
+			cmds = append(cmds, cmd)
 		}
-		m = m.observe(string(msg))
-		if station.IsDescription(string(msg)) {
-			return m, nil
-		}
-		m.fleet.Apply(string(msg))
-		m = m.addLog(logpane.Parse(string(msg), m.zone))
+		return m, tea.Batch(cmds...)
 	case ocppd.ClosedMsg:
 		m.lost = !m.stopping
 		return m, tea.Quit
@@ -105,6 +103,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 	return m, nil
+}
+
+func (m Model) event(line string) (Model, tea.Cmd) {
+	if g, ok := ocppd.ParseGreeting(line); ok {
+		return m.greet(g)
+	}
+	m = m.observe(line)
+	if station.IsDescription(line) {
+		return m, nil
+	}
+	m.fleet.Apply(line)
+	return m.addLog(logpane.Parse(line, m.zone)), nil
 }
 
 func (m Model) sendLine(line string) Model {

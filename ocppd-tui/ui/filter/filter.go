@@ -14,5 +14,6 @@ func New() textinput.Model {
 }
 
 func Matches(text, filter string) bool {
-	return strings.Contains(strings.ToLower(text), strings.ToLower(strings.TrimSpace(filter)))
+	filter = strings.TrimSpace(filter)
+	return filter == "" || strings.Contains(strings.ToLower(text), strings.ToLower(filter))
 }

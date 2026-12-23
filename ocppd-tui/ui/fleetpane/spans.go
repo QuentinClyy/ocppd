@@ -11,7 +11,7 @@ import (
 func (p Pane) row(f fleet.Fleet, r Row, c columns) []draw.Span {
 	s := f.Stations[r.Station]
 	if r.Connector == StationRow {
-		return stationRowSpans(s, p.expanded[s.ID], c)
+		return stationRowSpans(*s, p.expanded[s.ID], c)
 	}
 	return connectorRowSpans(s.Connectors[r.Connector], c)
 }

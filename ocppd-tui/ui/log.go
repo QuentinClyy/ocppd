@@ -10,7 +10,10 @@ import (
 
 func (m Model) logFilter() logpane.Filter {
 	f := logpane.Filter{Text: m.filters[logPane].Value()}
-	if r, ok := m.selected(); ok && m.log.ByStation() {
+	if !m.log.ByStation() {
+		return f
+	}
+	if r, ok := m.selected(); ok {
 		f.Station = m.fleet.Stations[r.Station].ID
 	}
 	return f
