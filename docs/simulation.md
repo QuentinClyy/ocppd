@@ -52,16 +52,22 @@ station is simulated.
 
 ## Scale
 
-One process against a CSMS that accepts everything, on 20 cores, heartbeats
-every 10 s:
+One process against a CSMS that accepts everything, heartbeats every 10 s.
+ocppd runs its stations on a single thread, so a load of 1 core is its
+ceiling; the machine had 20.
 
 | Stations | Boot of all | Memory | Steady load |
 |---|---|---|---|
-| 1 000 | 1.5 s | 33 MB | 0.01 core |
-| 10 000 | 5.7 s | 251 MB | 0.04 core |
-| 10 000 charging, meter values every 10 s | 4.5 s | 273 MB | 0.08 core, 2 000 calls/s |
-| 10 000 on 2.0.1 | 5.0 s | 587 MB | 0.05 core |
-| 5 000 on 1.6 + 5 000 on 2.0.1 | 5.8 s | 418 MB | 0.05 core |
+| 1 000 | 0.2 s | 34 MB | 0.01 core |
+| 10 000 | 5.3 s | 256 MB | 0.03 core |
+| 25 000 | 16 s | 710 MB | 0.06 core |
+| 50 000 | 32 s | 1.4 GB | 0.09 core |
+| 100 000 | 65 s | 2.8 GB | 0.16 core |
+| 10 000 on 2.0.1 | 3.6 s | 592 MB | 0.04 core |
+| 5 000 on 1.6 + 5 000 on 2.0.1 | 4.4 s | 431 MB | 0.04 core |
+| 10 000 charging, meter values every 10 s | 3.3 s | 275 MB | 0.08 core, 2 000 calls/s |
+| 10 000 charging, meter values every second | 4.3 s | 283 MB | 0.42 core, 11 000 calls/s |
+| 50 000 charging, meter values every 10 s | 32 s | 1.4 GB | 0.36 core, 10 000 calls/s |
 
 [Daemon](daemon.md) clients: one attaching to 20 000 stations gets their
 100 000-line snapshot in about 20 ms. With 10 000 stations sending a heartbeat
@@ -70,11 +76,13 @@ within a few ms.
 
 One CSMS address takes about 28 000 connections (the ephemeral port range);
 past that, stations log `Cannot assign requested address` and retry. Widen
-`net.ipv4.ip_local_port_range`, or spread stations over several processes and
-CSMS addresses.
+`net.ipv4.ip_local_port_range`, or spread stations over several CSMS
+addresses with the `csms` setting at spawn: the 50 000 and 100 000 runs used
+25 000 stations per loopback address (`127.0.0.1`, `127.0.0.2`, …).
 
-To measure your own setup:
+To measure your own setup, run the sink CSMS, here with heartbeats every 10 s,
+and point ocppd at it:
 
 ```
-cargo run --release --example sink_csms 127.0.0.1:9000 60
+cargo run --release --example sink_csms 0.0.0.0:9000 10
 ```
