@@ -11,3 +11,6 @@ openssl = "0.10"
 
 [features]
 vendored = ["openssl/vendored"]
+
+[package.metadata.release]
+tag = false

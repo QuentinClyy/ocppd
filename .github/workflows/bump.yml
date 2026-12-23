@@ -19,7 +19,11 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - run: sh .github/bump.sh $VERSION
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-release@1.1.7,git-cliff@2.14.2
+      - run: |
+          version=${VERSION:-$(git cliff --bumped-version)}
+          cargo release "${version#v}" --execute --no-confirm
         env:
           VERSION: ${{ inputs.version }}
-      - run: git push origin main "$(git describe --tags --exact-match)"
