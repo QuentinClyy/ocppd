@@ -175,3 +175,24 @@ fn given_empty_started_measurands_when_ev_starts_charging_then_started_without_m
             .is_none()
     );
 }
+
+#[test]
+fn given_charging_ac_ev_when_sampled_then_the_meter_sample_carries_the_outlet_voltage_and_current()
+{
+    let mut run = Run::accepted(86_400);
+    charging(&mut run, 0);
+
+    tick(&mut run, MINUTE);
+
+    let electrical = run.events.iter().find_map(|kind| match kind {
+        EventKind::MeterSample {
+            voltage_v,
+            current_import_a,
+            ..
+        } => Some((*voltage_v, *current_import_a)),
+        _ => None,
+    });
+    let (voltage_v, current_import_a) = electrical.unwrap();
+    assert_eq!(voltage_v, 230.0);
+    assert!(current_import_a > 0.0, "{current_import_a}");
+}

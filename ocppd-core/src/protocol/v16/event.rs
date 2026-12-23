@@ -40,6 +40,8 @@ pub enum EventKind {
         connector: u32,
         register_wh: f64,
         power_w: f64,
+        voltage_v: f64,
+        current_import_a: f64,
         soc: f64,
     },
     ConfigurationChanged {
