@@ -123,6 +123,11 @@ func (m Model) logKey(key string) (Model, tea.Cmd) {
 		m.isSelecting = false
 	case "y":
 		return m.copyLines(m.selection())
+	case "w":
+		return m.toggleWireLog(), nil
+	case "H":
+		m.heartbeats = !m.heartbeats
+		return m.resetLog(), nil
 	}
 	return m, nil
 }

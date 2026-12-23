@@ -20,6 +20,9 @@ type Model struct {
 	send        func(string) error
 	zone        *time.Location
 	log         []entry
+	calls       map[string]wireFrame
+	wireLog     bool
+	heartbeats  bool
 	fleet       fleet.Fleet
 	expanded    map[string]bool
 	cursor      int
@@ -51,7 +54,7 @@ type Model struct {
 }
 
 func New(send func(string) error) Model {
-	return Model{send: send, zone: time.Local, expanded: map[string]bool{}, filters: [paneCount]textinput.Model{newFilter(), newFilter()}}
+	return Model{send: send, zone: time.Local, expanded: map[string]bool{}, calls: map[string]wireFrame{}, filters: [paneCount]textinput.Model{newFilter(), newFilter()}}
 }
 
 func (m Model) Expecting(version string) Model {
@@ -97,7 +100,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.fleet.Apply(string(msg))
-		m = m.addLog(logEntry(string(msg), m.zone))
+		m = m.addLog(m.named(logEntry(string(msg), m.zone)))
 	case ocppd.ClosedMsg:
 		m.lost = !m.stopping
 		return m, tea.Quit

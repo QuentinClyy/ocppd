@@ -38,6 +38,9 @@ func (m Model) logTabs() string {
 	if r, ok := m.selected(); ok {
 		tabs += " " + one.Render(" "+m.fleet.Stations[r.station].ID+" ")
 	}
+	if m.wireLog {
+		tabs += "  " + draw.Accent.Render(m.wireTag())
+	}
 	if filter := m.filters[logPane].Value(); filter != "" {
 		tabs += "  " + draw.Accent.Render("/"+filter)
 	}
