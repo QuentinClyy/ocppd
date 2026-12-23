@@ -18,6 +18,7 @@ pub struct Feed {
     outbox: Option<UnboundedReceiver<Outgoing>>,
     events: Receiver<Line>,
     wire: Option<Receiver<Line>>,
+    ended: bool,
 }
 
 pub async fn attach(control: &UnboundedSender<Control>) -> Option<(Client, Feed)> {
@@ -30,17 +31,24 @@ pub async fn attach(control: &UnboundedSender<Control>) -> Option<(Client, Feed)
         outbox: Some(outbox),
         events,
         wire: None,
+        ended: false,
     };
     Some((client, feed))
 }
 
 impl Feed {
     pub async fn next_batch(&mut self) -> Option<String> {
+        if self.ended {
+            return None;
+        }
         let mut batch = String::from(&*self.next().await?);
         while batch.len() < WRITE_BATCH_BYTES {
             match self.next().now_or_never() {
                 Some(Some(line)) => batch.push_str(&line),
-                Some(None) => return None,
+                Some(None) => {
+                    self.ended = true;
+                    break;
+                }
                 None => break,
             }
         }
