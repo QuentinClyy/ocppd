@@ -14,7 +14,7 @@ func (m Model) openDetails() Model {
 	if !ok {
 		return m
 	}
-	opened, describe := station.Open(m.fleet.Stations[r.station].ID, max(r.connector, 0))
+	opened, describe := station.Open(m.fleet.Stations[r.Station].ID, max(r.Connector, 0))
 	m.details = &opened
 	return m.sendLine(describe)
 }

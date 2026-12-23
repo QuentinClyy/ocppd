@@ -11,7 +11,7 @@ import (
 func (m Model) logFilter() logpane.Filter {
 	f := logpane.Filter{Text: m.filters[logPane].Value()}
 	if r, ok := m.selected(); ok && m.log.ByStation() {
-		f.Station = m.fleet.Stations[r.station].ID
+		f.Station = m.fleet.Stations[r.Station].ID
 	}
 	return f
 }
@@ -45,7 +45,7 @@ func (m Model) logPane(a area) []string {
 	}
 	selected := ""
 	if r, ok := m.selected(); ok {
-		selected = m.fleet.Stations[r.station].ID
+		selected = m.fleet.Stations[r.Station].ID
 	}
 	return m.log.View(m.logFilter(), logpane.Frame{
 		Width:    a.width,

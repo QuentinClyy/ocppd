@@ -78,7 +78,7 @@ func (m Model) isTyping() bool {
 }
 
 func (m Model) fleetKey(key string) (Model, tea.Cmd) {
-	at, ok := m.target()
+	at, ok := m.stations.Target(m.listed())
 	if !ok {
 		return m, nil
 	}
@@ -92,7 +92,8 @@ func (m Model) fleetKey(key string) (Model, tea.Cmd) {
 	case "a", "P":
 		switch {
 		case at.Connector == 0:
-			return m.open(), nil
+			m.stations = m.stations.Open(m.listed())
+			return m, nil
 		case key == "a":
 			return m.ask(form.IDTag(at))
 		}
@@ -100,12 +101,14 @@ func (m Model) fleetKey(key string) (Model, tea.Cmd) {
 	case "p", "s", "u":
 		line, ok := command.Driver(key, at)
 		if !ok {
-			return m.open(), nil
+			m.stations = m.stations.Open(m.listed())
+			return m, nil
 		}
 		return m.sendLine(line), nil
 	}
 	if actions.IsShortcut(key) {
 		return m.openActions(at).actionKey(key)
 	}
-	return m.move(key), nil
+	m.stations = m.stations.Move(key, m.shown())
+	return m, nil
 }

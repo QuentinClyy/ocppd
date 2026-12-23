@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/fleetpane"
 	"reflect"
 	"runtime"
 	"strings"
@@ -46,7 +47,7 @@ func twoStations() Model {
 
 func expandAll(m Model) Model {
 	for _, s := range m.fleet.Stations {
-		m.expanded[s.ID] = true
+		m.stations = m.stations.Expand(s.ID)
 	}
 	return m
 }
@@ -103,41 +104,14 @@ func manyStations(count int) Model {
 	return m
 }
 
-func Test_given_new_stations_when_listed_then_one_collapsed_row_each(t *testing.T) {
-	m := New(func(string) error { return nil })
-	m.fleet = twoStations().fleet
-
-	visible := rows(m.fleet, m.expanded, "")
-
-	if len(visible) != 2 || visible[0] != (row{0, stationRow}) || visible[1] != (row{1, stationRow}) {
-		t.Fatalf("got %v", visible)
-	}
-}
-
-func Test_given_expanded_stations_when_listed_then_their_connectors_follow_them(t *testing.T) {
-	m := twoStations()
-
-	visible := rows(m.fleet, m.expanded, "")
-
-	want := []row{{0, stationRow}, {0, 0}, {0, 1}, {1, stationRow}, {1, 0}}
-	if len(visible) != len(want) {
-		t.Fatalf("got %v", visible)
-	}
-	for index := range want {
-		if visible[index] != want[index] {
-			t.Fatalf("got %v", visible)
-		}
-	}
-}
-
 func Test_given_a_collapsed_station_when_l_then_it_stays_collapsed(t *testing.T) {
 	m := New(func(string) error { return nil })
 	m.fleet = twoStations().fleet
 
 	m = press(m, "l")
 
-	if m.expanded["CP1"] || m.cursor != 0 {
-		t.Fatalf("got cursor %d, expanded %v", m.cursor, m.expanded)
+	if m.stations.Expanded("CP1") || m.stations.Cursor() != 0 {
+		t.Fatalf("got cursor %d, expanded %v", m.stations.Cursor(), m.stations.Expanded("CP1"))
 	}
 }
 
@@ -146,8 +120,8 @@ func Test_given_an_expanded_station_when_h_then_it_stays_open(t *testing.T) {
 
 	m = press(m, "h")
 
-	if !m.expanded["CP1"] || m.cursor != 0 {
-		t.Fatalf("got cursor %d, expanded %v", m.cursor, m.expanded)
+	if !m.stations.Expanded("CP1") || m.stations.Cursor() != 0 {
+		t.Fatalf("got cursor %d, expanded %v", m.stations.Cursor(), m.stations.Expanded("CP1"))
 	}
 }
 
@@ -158,7 +132,7 @@ func Test_given_the_first_row_when_G_then_the_last_row_and_g_goes_back(t *testin
 	m = press(m, "g")
 	first, _ := m.selected()
 
-	if last != (row{1, 0}) || first != (row{0, stationRow}) {
+	if last != (fleetpane.Row{Station: 1, Connector: 0}) || first != (fleetpane.Row{Station: 0, Connector: fleetpane.StationRow}) {
 		t.Fatalf("got last %v, first %v", last, first)
 	}
 }
@@ -168,8 +142,8 @@ func Test_given_the_last_row_when_j_then_the_cursor_stays(t *testing.T) {
 
 	m = press(m, "j")
 
-	if m.cursor != 4 {
-		t.Fatalf("got %d", m.cursor)
+	if m.stations.Cursor() != 4 {
+		t.Fatalf("got %d", m.stations.Cursor())
 	}
 }
 
@@ -179,8 +153,8 @@ func Test_given_a_collapsed_station_when_enter_then_it_opens_and_the_cursor_stay
 
 	m = press(m, "enter")
 
-	if !m.expanded["CP1"] || m.cursor != 0 {
-		t.Fatalf("got cursor %d, expanded %v", m.cursor, m.expanded)
+	if !m.stations.Expanded("CP1") || m.stations.Cursor() != 0 {
+		t.Fatalf("got cursor %d, expanded %v", m.stations.Cursor(), m.stations.Expanded("CP1"))
 	}
 }
 
@@ -189,8 +163,8 @@ func Test_given_an_open_station_when_enter_then_it_closes(t *testing.T) {
 
 	m = press(m, "enter")
 
-	if m.expanded["CP1"] {
-		t.Fatalf("got %v", m.expanded)
+	if m.stations.Expanded("CP1") {
+		t.Fatalf("got %v", m.stations.Expanded("CP1"))
 	}
 }
 
@@ -199,8 +173,8 @@ func Test_given_a_connector_row_when_enter_then_its_station_closes_and_the_curso
 
 	m = press(m, "enter")
 
-	if r, _ := m.selected(); r != (row{0, stationRow}) || m.expanded["CP1"] {
-		t.Fatalf("got %v, expanded %v", r, m.expanded)
+	if r, _ := m.selected(); r != (fleetpane.Row{Station: 0, Connector: fleetpane.StationRow}) || m.stations.Expanded("CP1") {
+		t.Fatalf("got %v, expanded %v", r, m.stations.Expanded("CP1"))
 	}
 }
 
@@ -210,8 +184,8 @@ func Test_given_more_stations_than_rows_when_the_wheel_scrolls_down_over_them_th
 
 	m = wheelAt(m, tea.MouseWheelDown, 10, fleetY, 2)
 
-	if m.fleetTop() != 6 || m.cursor != 6 {
-		t.Fatalf("got top %d, cursor %d", m.fleetTop(), m.cursor)
+	if m.fleetTop() != 6 || m.stations.Cursor() != 6 {
+		t.Fatalf("got top %d, cursor %d", m.fleetTop(), m.stations.Cursor())
 	}
 }
 

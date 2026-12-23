@@ -10,47 +10,47 @@ import (
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/drag"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/filter"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/fleetpane"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/form"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/logpane"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/station"
 )
 
 type Model struct {
-	csms        string
-	wss         string
-	expected    string
-	daemon      string
-	send        func(string) error
-	zone        *time.Location
-	log         logpane.Pane
-	wireLog     bool
-	fleet       fleet.Fleet
-	expanded    map[string]bool
-	cursor      int
-	fleetScroll int
-	notice      string
-	help        bool
-	helpTop     int
-	focus       pane
-	filters     [paneCount]textinput.Model
-	filtering   bool
-	zoomed      bool
-	dragging    bool
-	sel         drag.Selection
-	sideWidth   int
-	bottomRows  int
-	form        *form.Form
-	accept      func(Model) Model
-	details     *station.Screen
-	actions     *actions.Menu
-	stopping    bool
-	lost        bool
-	width       int
-	height      int
+	csms       string
+	wss        string
+	expected   string
+	daemon     string
+	send       func(string) error
+	zone       *time.Location
+	log        logpane.Pane
+	wireLog    bool
+	fleet      fleet.Fleet
+	stations   fleetpane.Pane
+	cursor     int
+	notice     string
+	help       bool
+	helpTop    int
+	focus      pane
+	filters    [paneCount]textinput.Model
+	filtering  bool
+	zoomed     bool
+	dragging   bool
+	sel        drag.Selection
+	sideWidth  int
+	bottomRows int
+	form       *form.Form
+	accept     func(Model) Model
+	details    *station.Screen
+	actions    *actions.Menu
+	stopping   bool
+	lost       bool
+	width      int
+	height     int
 }
 
 func New(send func(string) error) Model {
-	return Model{send: send, zone: time.Local, expanded: map[string]bool{}, filters: [paneCount]textinput.Model{filter.New(), filter.New()}}
+	return Model{send: send, zone: time.Local, stations: fleetpane.New(), filters: [paneCount]textinput.Model{filter.New(), filter.New()}}
 }
 
 func (m Model) Expecting(version string) Model {
@@ -75,7 +75,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.KeyPressMsg:
 		m, cmd := m.key(msg)
-		m.fleetScroll = m.fleetTop()
+		m.stations = m.stations.Follow(m.shown())
 		return m, cmd
 	case tea.MouseWheelMsg:
 		if !m.overlaid() {

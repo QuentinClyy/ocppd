@@ -1,6 +1,9 @@
 package ui
 
-import "github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
+import (
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/fleetpane"
+)
 
 type pane int
 
@@ -43,7 +46,7 @@ func (m Model) layout() layout {
 func (m Model) split() layout {
 	body := m.bodyRows()
 	if m.width >= wideWidth {
-		left := between(m.sideWidth, m.fleetColumns().width()+fleetMargin, minPaneColumns, m.width-minPaneColumns)
+		left := between(m.sideWidth, fleetpane.Width(m.fleet), minPaneColumns, m.width-minPaneColumns)
 		return layout{side: true, areas: []area{
 			{pane: fleetPane, y: bodyY, width: left, height: body},
 			{pane: logPane, x: left, y: bodyY, width: m.width - left, height: body},

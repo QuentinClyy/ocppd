@@ -25,8 +25,8 @@ func Test_given_the_log_focused_when_k_then_the_log_cursor_moves_and_the_fleet_c
 
 	m = press(m, "k", "k")
 
-	if m.log.Cursor() != 2 || m.cursor != 0 {
-		t.Fatalf("got log cursor %d, cursor %d", m.log.Cursor(), m.cursor)
+	if m.log.Cursor() != 2 || m.stations.Cursor() != 0 {
+		t.Fatalf("got log cursor %d, cursor %d", m.log.Cursor(), m.stations.Cursor())
 	}
 }
 
@@ -36,8 +36,8 @@ func Test_given_the_log_focused_when_g_then_the_oldest_line_tops_the_pane(t *tes
 
 	m = press(m, "g")
 
-	if m.log.Offset() != 50-logRows || m.cursor != 0 {
-		t.Fatalf("got offset %d, cursor %d", m.log.Offset(), m.cursor)
+	if m.log.Offset() != 50-logRows || m.stations.Cursor() != 0 {
+		t.Fatalf("got offset %d, cursor %d", m.log.Offset(), m.stations.Cursor())
 	}
 }
 

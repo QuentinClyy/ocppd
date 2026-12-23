@@ -21,7 +21,7 @@ func Test_given_stations_when_the_filter_is_typed_then_only_ids_containing_it_ar
 
 	m = press(m, keys([]string{"/"}, typed("depot"), []string{"enter"})...)
 
-	if r, _ := m.selected(); len(m.visibleRows()) != 1 || m.fleet.Stations[r.station].ID != "DEPOT-7" {
+	if r, _ := m.selected(); len(m.visibleRows()) != 1 || m.fleet.Stations[r.Station].ID != "DEPOT-7" {
 		t.Fatalf("got %v", m.visibleRows())
 	}
 }
@@ -31,7 +31,7 @@ func Test_given_stations_of_both_versions_when_filtered_by_2_0_1_then_only_that_
 
 	m = press(m, keys([]string{"/"}, typed("2.0.1"), []string{"enter"})...)
 
-	if r, _ := m.selected(); len(m.visibleRows()) != 1 || m.fleet.Stations[r.station].ID != "CS1" {
+	if r, _ := m.selected(); len(m.visibleRows()) != 1 || m.fleet.Stations[r.Station].ID != "CS1" {
 		t.Fatalf("got %v", m.visibleRows())
 	}
 }

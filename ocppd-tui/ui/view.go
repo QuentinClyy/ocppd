@@ -41,7 +41,7 @@ func (m Model) screen(rows int) []string {
 	case m.details != nil:
 		return m.detailsScreen(rows)
 	}
-	return append([]string{m.header(), "", m.totals(), ""}, m.body(m.layout())...)
+	return append([]string{m.header(), "", m.stations.Totals(m.listed()), ""}, m.body(m.layout())...)
 }
 
 func (m Model) header() string {

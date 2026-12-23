@@ -25,7 +25,8 @@ func (m Model) wheel(msg tea.MouseWheelMsg) Model {
 		m.log = m.log.Scroll(older, m.logFilter(), m.paneRows(logPane))
 		return m
 	}
-	return m.scrollFleet(-older)
+	m.stations = m.stations.Scroll(-older, m.shown())
+	return m
 }
 
 func (m Model) press(msg tea.MouseClickMsg) Model {
@@ -64,7 +65,7 @@ func (m Model) lift() (Model, tea.Cmd) {
 		return m, nil
 	case !sel.Moved():
 		m = m.click(sel.From)
-		m.fleetScroll = m.fleetTop()
+		m.stations = m.stations.Follow(m.shown())
 		return m, nil
 	}
 	start, end := sel.Span()
@@ -85,21 +86,9 @@ func (m Model) click(at drag.Point) Model {
 	m.focus = a.pane
 	index := at.Y - a.y - headRows(a.pane)
 	if a.pane == fleetPane {
-		return m.clickRow(index)
+		m.stations = m.stations.Click(index, m.shown())
+		return m
 	}
 	m.log = m.log.Click(index, m.logFilter(), m.paneRows(logPane))
-	return m
-}
-
-func (m Model) clickRow(index int) Model {
-	total := len(m.visibleRows())
-	clicked := m.fleetTop() + index
-	switch {
-	case index < 0 || clicked >= total:
-		return m
-	case clicked == min(m.cursor, total-1):
-		return m.move("enter")
-	}
-	m.cursor = clicked
 	return m
 }
