@@ -29,7 +29,7 @@ security profile gets profile 1 when it has a `ws://` url, else 2.
 | Field | Default | Meaning |
 |---|---|---|
 | `ocpp` | `"1.6"` | `"1.6"` or `"2.0.1"` |
-| `csms` | the daemon's | another CSMS url for these stations, so one process can run a mixed fleet: one url or `{"ws":"…","wss":"…"}`, as with [`--csms`](usage.md) |
+| `csms` | the daemon's | another CSMS url for these stations, so one process can run a mixed fleet: one url or `{"ws":"…","wss":"…"}`, as with [`--csms`](commands.md#command-line) |
 | `vendor`, `model`, `firmware_version` | `"ocppd"`, `"sim"`, the ocppd version | reported at boot |
 | `voltage_v`, `max_current_a`, `phases` | `230`, `32`, `1` (`3` for `dc`) | the electrical rating on the grid side, `voltage_v` line to neutral: power is `voltage_v × max_current_a × phases`; `phases` is 1 to 3, and 3 for `dc` |
 | `max_output_a` | `500` | a `dc` station's maximum output current |
@@ -63,7 +63,7 @@ optional instances as `Component[instance].Variable[instance]`:
 
 The CSMS cannot change a read-only setting. ocppd can, while the station is
 not connected: at spawn, or with a `configure` command once the station is
-offline (see `disconnect` in [Usage](usage.md)). Connected, such a command is
+offline (see `disconnect` in [Commands](commands.md#json-commands)). Connected, such a command is
 refused with `read-only while connected`. The value is still checked: a
 number stays a number.
 

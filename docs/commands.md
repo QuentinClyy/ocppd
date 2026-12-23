@@ -1,4 +1,9 @@
-# Usage
+# Commands
+
+ocppd takes a few options, then reads commands as JSON lines and writes
+events as JSON lines, on stdin and stdout or to [daemon](daemon.md) clients.
+
+## Command line
 
 ```
 ocppd [--csms <url>]... [--json] [--listen <addr>]...
@@ -34,7 +39,7 @@ exec 3> commands
 echo '{"command":"spawn","prefix":"CS","count":10,"ocpp":"2.0.1"}' >&3
 ```
 
-## Commands
+## JSON commands
 
 | Command | Effect |
 |---|---|
