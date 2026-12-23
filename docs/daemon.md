@@ -3,7 +3,7 @@
 A daemon is ocppd running with `--listen`. It keeps its stations running while
 clients come and go. The [TUI](tui.md) is one client; a script, a web bridge or
 another machine can be others. Every client speaks the same JSON lines as
-stdin and stdout (see [Usage](usage.md)).
+stdin and stdout (see [Commands](commands.md)).
 
 ## Starting it
 
@@ -11,7 +11,7 @@ Run `ocppd` in a terminal and it starts a daemon for you, if none is running,
 then opens the TUI on it. `q` leaves the daemon running, and running `ocppd`
 again comes back to the same stations.
 
-To start one yourself, under tmux, systemd or Docker:
+To start one yourself, under systemd or Docker:
 
 ```
 ocppd --csms ws://localhost:8180/steve/websocket/CentralSystemService \
@@ -52,7 +52,7 @@ it first, within 5 seconds:
 3. Every event from then on.
 
 A client that sent `{"command":"wire_log","on":true}` also gets a `wire`
-line for every OCPP frame (see [Usage](usage.md)). They only flow while at
+line for every OCPP frame (see [Commands](commands.md#json-commands)). They only flow while at
 least one client asks for them.
 
 A command that cannot run is answered with `command_rejected`, and `describe`
@@ -80,18 +80,4 @@ socat - UNIX-CONNECT:$XDG_RUNTIME_DIR/ocppd.sock
 
 ## Docker
 
-The image runs a daemon on tcp port 7600:
-
-```
-docker run -d -p 127.0.0.1:7600:7600 \
-  -e OCPPD_TOKEN=s3cret -e OCPPD_CSMS=ws://csms.example/ocpp \
-  ghcr.io/quentinclyy/ocppd
-OCPPD_TOKEN=s3cret ocppd-tui --connect tcp:127.0.0.1:7600
-```
-
-To build it from a checkout, put the static binary for each architecture in
-`dist/<arch>/ocppd` (`amd64`, `arm64`), then:
-
-```
-docker build -t ocppd .
-```
+The image runs a daemon on tcp port 7600: see [Install](install.md#docker).

@@ -37,7 +37,7 @@ station is simulated.
 ## What is simulated
 
 - **Hardware events** (plug in, card, fault, lock failure, power cut) are
-  [commands](usage.md#commands).
+  [commands](commands.md#json-commands).
 - **Transfers** never leave the machine: firmware updates and diagnostics or
   log uploads need a valid url scheme and take 10 s. `fail_transfer` fails
   the next one. Failed log uploads retry as the CSMS asks; firmware retries
