@@ -1,15 +1,16 @@
-package ui
+package fleetpane
 
 import (
+	"github.com/QuentinClyy/ocppd/ocppd-tui/fleet"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 )
 
 const (
-	fleetMargin = 3
-	minName     = 14
-	maxName     = 24
-	gaugeCells  = 10
-	txDigits    = 5
+	margin     = 3
+	minName    = 14
+	maxName    = 24
+	gaugeCells = 10
+	txDigits   = 5
 )
 
 type columns struct {
@@ -48,16 +49,20 @@ func (c columns) header() string {
 		draw.Pad("STATUS", statusWidth) + draw.PadLeft("kW", kwWidth) + draw.Pad("", gapWidth) + draw.Pad("SOC", c.soc()) + draw.Pad("TX", txWidth)
 }
 
-func (m Model) fleetColumns() columns {
+func fleetColumns(f fleet.Fleet) columns {
 	name := minName
-	for _, s := range m.fleet.Stations {
+	for _, s := range f.Stations {
 		name = max(name, len([]rune(s.ID))+3)
 	}
 	return columns{name: min(name, maxName), hasGauge: true}
 }
 
-func (m Model) columnsWithin(width int) columns {
-	c := m.fleetColumns()
-	c.hasGauge = c.width()+fleetMargin <= width
+func columnsWithin(f fleet.Fleet, width int) columns {
+	c := fleetColumns(f)
+	c.hasGauge = c.width()+margin <= width
 	return c
+}
+
+func Width(f fleet.Fleet) int {
+	return fleetColumns(f).width() + margin
 }

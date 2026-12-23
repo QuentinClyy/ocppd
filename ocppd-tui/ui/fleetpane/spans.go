@@ -1,20 +1,19 @@
-package ui
+package fleetpane
 
 import (
 	"fmt"
-	"strings"
 
 	"charm.land/lipgloss/v2"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/fleet"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 )
 
-func (m Model) fleetRow(r row, c columns) []draw.Span {
-	s := m.fleet.Stations[r.station]
-	if r.connector == stationRow {
-		return stationRowSpans(s, m.expanded[s.ID], c)
+func (p Pane) row(f fleet.Fleet, r Row, c columns) []draw.Span {
+	s := f.Stations[r.Station]
+	if r.Connector == StationRow {
+		return stationRowSpans(s, p.expanded[s.ID], c)
 	}
-	return connectorRowSpans(s.Connectors[r.connector], c)
+	return connectorRowSpans(s.Connectors[r.Connector], c)
 }
 
 func stationRowSpans(s fleet.Station, isExpanded bool, c columns) []draw.Span {
@@ -97,58 +96,4 @@ func stationKW(s fleet.Station) string {
 		return "—"
 	}
 	return fmt.Sprintf("%.1f", total/1000)
-}
-
-func (m Model) totals() string {
-	var charging, faulted, down, off int
-	watts := 0.0
-	for _, s := range m.fleet.Stations {
-		switch s.Link {
-		case "down":
-			down++
-		case "off":
-			off++
-		}
-		if s.Faulted {
-			faulted++
-		}
-		for _, c := range s.Connectors {
-			if isCharging(c) {
-				charging++
-				watts += c.PowerW
-			}
-			if c.Status == "Faulted" {
-				faulted++
-			}
-		}
-	}
-	parts := []string{m.stationCount()}
-	if charging > 0 {
-		parts = append(parts, draw.Good.Render(fmt.Sprintf("%d charging", charging)), fmt.Sprintf("%.1f kW", watts/1000))
-	}
-	if faulted > 0 {
-		parts = append(parts, draw.Bad.Render(fmt.Sprintf("%d faulted", faulted)))
-	}
-	if down > 0 {
-		parts = append(parts, draw.Bad.Render(fmt.Sprintf("%d down", down)))
-	}
-	if off > 0 {
-		parts = append(parts, draw.Dim.Render(fmt.Sprintf("%d off", off)))
-	}
-	return "  " + strings.Join(parts, draw.Dim.Render(" · "))
-}
-
-func (m Model) stationCount() string {
-	count := draw.Plural(len(m.fleet.Stations), "station")
-	filter := m.filters[fleetPane].Value()
-	if filter == "" {
-		return count
-	}
-	shown := 0
-	for _, r := range m.visibleRows() {
-		if r.connector == stationRow {
-			shown++
-		}
-	}
-	return fmt.Sprintf("%d of %s", shown, count) + draw.Dim.Render(" · ") + draw.Accent.Render("/"+filter)
 }

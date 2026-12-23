@@ -29,8 +29,8 @@ func Test_given_a_wide_screen_when_the_wheel_scrolls_left_of_the_divider_then_th
 
 	m = wheelAt(m, tea.MouseWheelDown, 10, 10, 1)
 
-	if m.fleetTop() != 3 || m.logOffset != 0 {
-		t.Fatalf("got top %d, offset %d", m.fleetTop(), m.logOffset)
+	if m.fleetTop() != 3 || m.log.Offset() != 0 {
+		t.Fatalf("got top %d, offset %d", m.fleetTop(), m.log.Offset())
 	}
 }
 
@@ -39,7 +39,7 @@ func Test_given_a_wide_screen_when_the_wheel_scrolls_right_of_the_divider_then_t
 
 	m = wheelAt(m, tea.MouseWheelUp, 120, 10, 1)
 
-	if m.fleetTop() != 0 || m.logOffset != 3 {
-		t.Fatalf("got top %d, offset %d", m.fleetTop(), m.logOffset)
+	if m.fleetTop() != 0 || m.log.Offset() != 3 {
+		t.Fatalf("got top %d, offset %d", m.fleetTop(), m.log.Offset())
 	}
 }

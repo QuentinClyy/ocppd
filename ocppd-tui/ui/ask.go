@@ -31,7 +31,7 @@ func (m Model) updateForm(msg tea.Msg) (Model, tea.Cmd) {
 func (m Model) askRemoval(station string) (Model, tea.Cmd) {
 	m.accept = func(m Model) Model {
 		m.fleet.Remove(station)
-		delete(m.expanded, station)
+		m.stations = m.stations.Forget(station)
 		return m
 	}
 	return m.ask(form.Confirm("Remove "+station+"?", m.running(station), command.Remove(station), "d"))

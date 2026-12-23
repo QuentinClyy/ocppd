@@ -1,6 +1,9 @@
 package ui
 
-import tea "charm.land/bubbletea/v2"
+import (
+	tea "charm.land/bubbletea/v2"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/drag"
+)
 
 const wheelStep = 3
 
@@ -19,9 +22,11 @@ func (m Model) wheel(msg tea.MouseWheelMsg) Model {
 	case !ok:
 		return m
 	case a.pane == logPane:
-		return m.scrollLog(older)
+		m.log = m.log.Scroll(older, m.logFilter(), m.paneRows(logPane))
+		return m
 	}
-	return m.scrollFleet(-older)
+	m.stations = m.stations.Scroll(-older, m.shown())
+	return m
 }
 
 func (m Model) press(msg tea.MouseClickMsg) Model {
@@ -29,16 +34,15 @@ func (m Model) press(msg tea.MouseClickMsg) Model {
 		return m
 	}
 	m.notice = ""
-	at := point{msg.X, msg.Y}
+	at := drag.Point{X: msg.X, Y: msg.Y}
 	l := m.layout()
 	switch a, ok := l.at(msg.X, msg.Y); {
 	case m.overlaid():
-		m.sel = selection{bounds: area{width: m.width, height: m.height}, from: at, to: at, live: true}
+		m.sel = drag.Start(drag.Rect{Width: m.width, Height: m.height}, at)
 	case l.onDivider(msg.X, msg.Y):
 		m.dragging = true
 	case ok:
-		a.width--
-		m.sel = selection{bounds: a, from: at, to: at, live: true}
+		m.sel = drag.Start(drag.Rect{X: a.x, Y: a.y, Width: a.width - 1, Height: a.height}, at)
 	}
 	return m
 }
@@ -47,64 +51,44 @@ func (m Model) motion(msg tea.MouseMotionMsg) Model {
 	switch {
 	case m.dragging:
 		return m.dragTo(msg.X, msg.Y)
-	case m.sel.live:
-		m.sel = m.sel.extend(msg.X, msg.Y)
+	case m.sel.Live:
+		m.sel = m.sel.Extend(msg.X, msg.Y)
 	}
 	return m
 }
 
 func (m Model) lift() (Model, tea.Cmd) {
 	sel := m.sel
-	m.dragging, m.sel = false, selection{}
+	m.dragging, m.sel = false, drag.Selection{}
 	switch {
-	case !sel.live || (!sel.moved() && m.overlaid()):
+	case !sel.Live || (!sel.Moved() && m.overlaid()):
 		return m, nil
-	case !sel.moved():
-		m = m.click(sel.from)
-		m.fleetScroll = m.fleetTop()
+	case !sel.Moved():
+		m = m.click(sel.From)
+		m.stations = m.stations.Follow(m.shown())
 		return m, nil
 	}
-	start, end := sel.span()
-	text := selectedText(frame(m), sel)
+	start, end := sel.Span()
+	text := sel.Text(frame(m))
 	if text == "" {
 		return m, nil
 	}
-	m.notice = copied(end.y - start.y + 1)
+	m.notice = copied(end.Y - start.Y + 1)
 	return m, tea.SetClipboard(text)
 }
 
-func (m Model) click(at point) Model {
+func (m Model) click(at drag.Point) Model {
 	l := m.layout()
-	a, ok := l.at(at.x, at.y)
+	a, ok := l.at(at.X, at.Y)
 	if !ok {
 		return m
 	}
 	m.focus = a.pane
-	index := at.y - a.y - headRows(a.pane)
+	index := at.Y - a.y - headRows(a.pane)
 	if a.pane == fleetPane {
-		return m.clickRow(index)
-	}
-	return m.clickLog(index)
-}
-
-func (m Model) clickLog(index int) Model {
-	total := len(m.shownLog())
-	clicked := max(total-m.paneRows(logPane)-m.clampLog(m.logOffset), 0) + index
-	if index < 0 || clicked >= total {
+		m.stations = m.stations.Click(index, m.shown())
 		return m
 	}
-	return m.moveLog(total - 1 - clicked)
-}
-
-func (m Model) clickRow(index int) Model {
-	total := len(m.visibleRows())
-	clicked := m.fleetTop() + index
-	switch {
-	case index < 0 || clicked >= total:
-		return m
-	case clicked == min(m.cursor, total-1):
-		return m.move("enter")
-	}
-	m.cursor = clicked
+	m.log = m.log.Click(index, m.logFilter(), m.paneRows(logPane))
 	return m
 }

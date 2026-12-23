@@ -14,7 +14,7 @@ func (m Model) openDetails() Model {
 	if !ok {
 		return m
 	}
-	opened, describe := station.Open(m.fleet.Stations[r.station].ID, max(r.connector, 0))
+	opened, describe := station.Open(m.fleet.Stations[r.Station].ID, max(r.Connector, 0))
 	m.details = &opened
 	return m.sendLine(describe)
 }
@@ -61,11 +61,9 @@ func (m Model) observe(line string) Model {
 func (m Model) detailsScreen(rows int) []string {
 	s, _ := m.detailed()
 	var recent []string
-	for index := len(m.log) - 1; index >= 0 && len(recent) < recentLines; index-- {
-		if e := m.log[index]; e.station == s.ID && m.showsWire(e) {
-			spans := append([]draw.Span{{Text: "  " + e.clock + "  ", Style: draw.Dim}}, e.event()...)
-			recent = append([]string{draw.Row(spans)}, recent...)
-		}
+	for _, l := range m.log.Recent(s.ID, recentLines) {
+		spans := append([]draw.Span{{Text: "  " + l.Clock + "  ", Style: draw.Dim}}, l.Event()...)
+		recent = append(recent, draw.Row(spans))
 	}
 	return m.details.View(station.Context{Station: s, Recent: recent, Zone: m.zone, Width: m.width, Rows: rows})
 }

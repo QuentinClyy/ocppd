@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/fleetpane"
 	"strings"
 	"testing"
 
@@ -44,8 +45,8 @@ func Test_given_two_stations_when_the_second_row_is_clicked_then_it_is_selected(
 
 	m = clickAt(m, 10, fleetY+1)
 
-	if r, _ := m.selected(); r != (row{1, stationRow}) || m.expanded["CP2"] {
-		t.Fatalf("got %v, expanded %v", r, m.expanded)
+	if r, _ := m.selected(); r != (fleetpane.Row{Station: 1, Connector: fleetpane.StationRow}) || m.stations.Expanded("CP2") {
+		t.Fatalf("got %v, expanded %v", r, m.stations.Expanded("CP1"))
 	}
 }
 
@@ -55,8 +56,8 @@ func Test_given_the_selected_row_when_clicked_then_its_station_opens(t *testing.
 
 	m = clickAt(m, 10, fleetY)
 
-	if !m.expanded["CP1"] {
-		t.Fatalf("got %v", m.expanded)
+	if !m.stations.Expanded("CP1") {
+		t.Fatalf("got %v", m.stations.Expanded("CP1"))
 	}
 }
 
@@ -66,8 +67,8 @@ func Test_given_the_fleet_focused_when_the_log_is_clicked_then_the_log_takes_foc
 
 	m = clickAt(m, 10, logY)
 
-	if m.focus != logPane || m.cursor != 0 {
-		t.Fatalf("got focus %v, cursor %d", m.focus, m.cursor)
+	if m.focus != logPane || m.stations.Cursor() != 0 {
+		t.Fatalf("got focus %v, cursor %d", m.focus, m.stations.Cursor())
 	}
 }
 
@@ -113,8 +114,8 @@ func Test_given_the_help_open_when_a_row_is_clicked_then_the_cursor_stays(t *tes
 
 	m = clickAt(m, 10, fleetY+1)
 
-	if m.cursor != 0 {
-		t.Fatalf("got %d", m.cursor)
+	if m.stations.Cursor() != 0 {
+		t.Fatalf("got %d", m.stations.Cursor())
 	}
 }
 
@@ -137,7 +138,59 @@ func Test_given_a_long_log_when_a_line_is_clicked_then_the_log_cursor_moves_to_i
 
 	m = clickAt(m, 10, logY)
 
-	if m.focus != logPane || m.logCursor != logRows-1 {
-		t.Fatalf("got focus %v, cursor %d", m.focus, m.logCursor)
+	if m.focus != logPane || m.log.Cursor() != logRows-1 {
+		t.Fatalf("got focus %v, cursor %d", m.focus, m.log.Cursor())
+	}
+}
+
+func Test_given_the_log_when_dragged_across_lines_then_the_text_is_copied_and_the_rows_are_untouched(t *testing.T) {
+	m := withLog(sized(collapsed(), 80, 24), 10)
+	_, logY := content(m, logPane)
+	before := m.log.Cursor()
+
+	m = pressAt(m, 5, logY)
+	m = dragTo(m, 30, logY+1)
+	m, cmd := releaseCmd(m)
+
+	if cmd == nil || m.notice != "2 lines copied" || m.log.Cursor() != before || m.sel.Live {
+		t.Fatalf("cmd %v, notice %q, cursor %d, live %v", cmd, m.notice, m.log.Cursor(), m.sel.Live)
+	}
+}
+
+func Test_given_the_selected_station_when_a_drag_starts_on_it_then_it_is_not_toggled_open(t *testing.T) {
+	m := collapsed()
+	fleetY, _ := content(m, fleetPane)
+
+	m = pressAt(m, 10, fleetY)
+	m = dragTo(m, 40, fleetY)
+	m = release(m)
+
+	if m.stations.Expanded("CP1") {
+		t.Fatal("drag opened the station")
+	}
+}
+
+func Test_given_a_drag_that_leaves_the_pane_when_picked_then_it_stays_inside_the_pane(t *testing.T) {
+	m := sized(collapsed(), 160, 30)
+	fleetY, _ := content(m, fleetPane)
+
+	m = pressAt(m, 10, fleetY)
+	m = dragTo(m, 150, fleetY)
+
+	if m.sel.To.X >= m.fleetSize() {
+		t.Fatalf("selection reached x=%d past the fleet pane of %d", m.sel.To.X, m.fleetSize())
+	}
+}
+
+func Test_given_the_spawn_form_when_dragged_across_it_then_the_text_is_copied(t *testing.T) {
+	m := sized(collapsed(), 80, 24)
+	m = press(m, "n")
+
+	m = pressAt(m, 2, 2)
+	m = dragTo(m, 30, 4)
+	m, cmd := releaseCmd(m)
+
+	if cmd == nil || m.form == nil {
+		t.Fatalf("cmd %v, form %v", cmd, m.form)
 	}
 }

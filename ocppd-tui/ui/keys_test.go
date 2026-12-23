@@ -1,6 +1,10 @@
 package ui
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/fleetpane"
+)
 
 func recording() (Model, *[]string) {
 	var sent []string
@@ -44,18 +48,18 @@ func Test_given_a_station_with_two_connectors_when_p_on_its_row_then_nothing_is_
 	if len(*sent) != 0 {
 		t.Fatalf("sent %v", *sent)
 	}
-	if r, _ := m.selected(); r != (row{0, 0}) {
+	if r, _ := m.selected(); r != (fleetpane.Row{Station: 0, Connector: 0}) {
 		t.Fatalf("got %v", r)
 	}
 }
 
 func Test_given_a_collapsed_station_with_two_connectors_when_p_then_it_expands_and_nothing_is_sent(t *testing.T) {
 	m, sent := recording()
-	m.expanded = map[string]bool{}
+	m.stations = fleetpane.New()
 
 	m = press(m, "p")
 
-	if len(*sent) != 0 || !m.expanded["CP1"] {
-		t.Fatalf("sent %v, expanded %v", *sent, m.expanded)
+	if len(*sent) != 0 || !m.stations.Expanded("CP1") {
+		t.Fatalf("sent %v, expanded %v", *sent, m.stations.Expanded("CP1"))
 	}
 }

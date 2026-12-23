@@ -8,53 +8,49 @@ import (
 	"github.com/QuentinClyy/ocppd/ocppd-tui/fleet"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ocppd"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/drag"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/filter"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/fleetpane"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/form"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/logpane"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/station"
 )
 
 type Model struct {
-	csms        string
-	wss         string
-	expected    string
-	daemon      string
-	send        func(string) error
-	zone        *time.Location
-	log         []entry
-	calls       map[string]wireFrame
-	wireLog     bool
-	heartbeats  bool
-	fleet       fleet.Fleet
-	expanded    map[string]bool
-	cursor      int
-	fleetScroll int
-	byStation   bool
-	logOffset   int
-	logCursor   int
-	logAnchor   int
-	isSelecting bool
-	notice      string
-	help        bool
-	helpTop     int
-	focus       pane
-	filters     [paneCount]textinput.Model
-	filtering   bool
-	zoomed      bool
-	dragging    bool
-	sel         selection
-	sideWidth   int
-	bottomRows  int
-	form        *form.Form
-	accept      func(Model) Model
-	details     *station.Screen
-	actions     *actions.Menu
-	stopping    bool
-	lost        bool
-	width       int
-	height      int
+	csms       string
+	wss        string
+	expected   string
+	daemon     string
+	send       func(string) error
+	zone       *time.Location
+	log        logpane.Pane
+	wireLog    bool
+	fleet      fleet.Fleet
+	stations   fleetpane.Pane
+	cursor     int
+	notice     string
+	help       bool
+	helpTop    int
+	focus      pane
+	filters    [paneCount]textinput.Model
+	filtering  bool
+	zoomed     bool
+	dragging   bool
+	sel        drag.Selection
+	sideWidth  int
+	bottomRows int
+	form       *form.Form
+	accept     func(Model) Model
+	details    *station.Screen
+	actions    *actions.Menu
+	stopping   bool
+	lost       bool
+	width      int
+	height     int
 }
 
 func New(send func(string) error) Model {
-	return Model{send: send, zone: time.Local, expanded: map[string]bool{}, calls: map[string]wireFrame{}, filters: [paneCount]textinput.Model{newFilter(), newFilter()}}
+	return Model{send: send, zone: time.Local, stations: fleetpane.New(), filters: [paneCount]textinput.Model{filter.New(), filter.New()}}
 }
 
 func (m Model) Expecting(version string) Model {
@@ -79,7 +75,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.KeyPressMsg:
 		m, cmd := m.key(msg)
-		m.fleetScroll = m.fleetTop()
+		m.stations = m.stations.Follow(m.shown())
 		return m, cmd
 	case tea.MouseWheelMsg:
 		if !m.overlaid() {
@@ -92,7 +88,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseReleaseMsg:
 		return m.lift()
 	case ocppd.EventMsg:
-		if g, ok := parseGreeting(string(msg)); ok {
+		if g, ok := ocppd.ParseGreeting(string(msg)); ok {
 			return m.greet(g)
 		}
 		m = m.observe(string(msg))
@@ -100,7 +96,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.fleet.Apply(string(msg))
-		m = m.addLog(m.named(logEntry(string(msg), m.zone)))
+		m = m.addLog(logpane.Parse(string(msg), m.zone))
 	case ocppd.ClosedMsg:
 		m.lost = !m.stopping
 		return m, tea.Quit
@@ -114,7 +110,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m Model) sendLine(line string) Model {
 	if err := m.send(line); err != nil {
 		m.notice = ""
-		m = m.addLog(entry{text: "send: " + err.Error()})
+		m = m.addLog(logpane.Note("send: " + err.Error()))
 	}
 	return m
 }
