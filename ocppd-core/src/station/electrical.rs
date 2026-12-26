@@ -1,6 +1,7 @@
 use super::Station;
 use super::charge::{self, Current, DC_EFFICIENCY, Sample};
 use super::jitter;
+use serde::Serialize;
 
 const VOLTAGE_NOISE: f64 = 0.005;
 const CURRENT_NOISE: f64 = 0.01;
@@ -17,6 +18,25 @@ pub struct Line {
     pub phase: Option<usize>,
     pub voltage_v: f64,
     pub current_a: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Meter {
+    pub register_wh: f64,
+    pub power_w: f64,
+    pub voltage_v: f64,
+    pub current_import_a: f64,
+    pub soc: f64,
+}
+
+pub fn meter(sample: &Sample, lines: &[Line]) -> Meter {
+    Meter {
+        register_wh: sample.register_wh,
+        power_w: sample.power_w,
+        voltage_v: lines[0].voltage_v,
+        current_import_a: lines[0].current_a,
+        soc: sample.soc,
+    }
 }
 
 pub fn lines(station: &Station, index: usize, sample: &Sample, now: u64) -> Vec<Line> {

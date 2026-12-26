@@ -47,9 +47,7 @@ impl ChargePoint {
         self.push_meter_values(index, at, transaction_id, &reading, measurands);
         let kind = EventKind::MeterSample {
             connector: index as u32 + 1,
-            register_wh: sample.register_wh,
-            power_w: sample.power_w,
-            soc: sample.soc,
+            meter: electrical::meter(&sample, &reading.lines),
         };
         self.emit(out, at, kind);
         if let Transaction::Active {

@@ -6,6 +6,7 @@ use crate::protocol::v201::charging_station::metering::{
 use crate::protocol::v201::event::EventKind;
 use crate::protocol::v201::messages::datatypes::meter_value::{MeterValue, ReadingContext};
 use crate::protocol::v201::messages::transaction::{TransactionEventType, TriggerReason};
+use crate::station::electrical;
 
 const TX_STARTED_MEASURANDS: &str = "TxStartedMeasurands";
 const TX_UPDATED_MEASURANDS: &str = "TxUpdatedMeasurands";
@@ -72,11 +73,10 @@ impl ChargingStation {
                 periodic.into_iter().collect(),
             );
             let sample = self.station.connectors[index].sample(now);
+            let lines = electrical::lines(&self.station, index, &sample, now);
             let kind = EventKind::MeterSample {
                 evse: index as u32 + 1,
-                register_wh: sample.register_wh,
-                power_w: sample.power_w,
-                soc: sample.soc,
+                meter: electrical::meter(&sample, &lines),
             };
             self.emit(out, now, kind);
         }

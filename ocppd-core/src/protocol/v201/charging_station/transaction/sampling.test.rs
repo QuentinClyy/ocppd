@@ -63,9 +63,7 @@ fn given_charging_ev_when_the_sample_interval_passes_then_a_meter_sample_with_po
         .events
         .iter()
         .filter_map(|kind| match kind {
-            EventKind::MeterSample {
-                evse, power_w, soc, ..
-            } => Some((*evse, *power_w, *soc)),
+            EventKind::MeterSample { evse, meter } => Some((*evse, meter.power_w, meter.soc)),
             _ => None,
         })
         .collect();
@@ -174,4 +172,21 @@ fn given_empty_started_measurands_when_ev_starts_charging_then_started_without_m
             .get("meterValue")
             .is_none()
     );
+}
+
+#[test]
+fn given_charging_ac_ev_when_sampled_then_the_meter_sample_carries_the_outlet_voltage_and_current()
+{
+    let mut run = Run::accepted(86_400);
+    charging(&mut run, 0);
+
+    tick(&mut run, MINUTE);
+
+    let electrical = run.events.iter().find_map(|kind| match kind {
+        EventKind::MeterSample { meter, .. } => Some((meter.voltage_v, meter.current_import_a)),
+        _ => None,
+    });
+    let (voltage_v, current_import_a) = electrical.unwrap();
+    assert_eq!(voltage_v, 230.0);
+    assert!(current_import_a > 0.0, "{current_import_a}");
 }
