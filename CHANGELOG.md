@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.9.0](https://github.com/QuentinClyy/ocppd/releases/tag/v0.9.0) - 2026-12-26
+
+### Features
+
+- **core**: add voltage and current to meter samples ([#32](https://github.com/QuentinClyy/ocppd/pull/32))
+- **tui**: show wire payloads and open a log line in full ([#33](https://github.com/QuentinClyy/ocppd/pull/33))
+- **protocol** [v1.6]: every measurand
+- **protocol** [v2.0.1]: every measurand
+- **protocol** [v1.6]: clock-aligned and stop transaction meter values
+- **protocol** [v1.6]: main meter on connector 0
+- **protocol** [v2.0.1]: main meter on evse 0 and SendDuringIdle
+
+### Fixes
+
+- **protocol** [v2.0.1]: clock-aligned schedule only while accepted
+
+### Performance
+
+- **protocol** [v2.0.1]: value lists shared across stations
+- **protocol** [v2.0.1]: device model names shared across stations ([#35](https://github.com/QuentinClyy/ocppd/pull/35))
+
 ## [0.8.1](https://github.com/QuentinClyy/ocppd/releases/tag/v0.8.1) - 2026-12-23
 
 ### Performance
