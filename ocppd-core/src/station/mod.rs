@@ -18,6 +18,7 @@ pub struct Station {
     pub phases: u32,
     pub max_output_a: f64,
     pub jitter: bool,
+    pub main_meter: bool,
     pub connectors: Vec<Connector>,
 }
 

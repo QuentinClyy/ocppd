@@ -187,3 +187,26 @@ fn given_grid_reading_when_reactive_and_apparent_derived_then_they_close_the_pow
     let triangle = 10_000.0_f64.powi(2) + reactive.powi(2);
     assert!((apparent.powi(2) - triangle).abs() < 1e-3);
 }
+
+#[test]
+fn given_two_three_phase_evs_charging_when_the_main_meter_is_read_then_it_sums_their_grid_side() {
+    let mut station = plugged(Current::Ac, 3, false);
+    station.connectors.push(station.connectors[0].clone());
+    for index in 0..2 {
+        let supply = station.supply(index);
+        station.connectors[index].start_charging(0, supply, 11_040.0);
+    }
+    let one = station.connectors[0].sample(NOW);
+
+    let main = main_meter(&station, NOW);
+
+    assert!((main.sample.register_wh - 2.0 * one.register_wh).abs() < 1e-6);
+    assert!((main.sample.power_w - 2.0 * one.power_w).abs() < 1e-6);
+    let amps: Vec<f64> = main.lines.iter().map(|line| line.current_a).collect();
+    assert!(
+        amps.iter()
+            .all(|amps| (amps - 2.0 * one.power_w / 690.0).abs() < 1e-6),
+        "{amps:?}"
+    );
+    assert!(main.lines.iter().all(|line| line.side == Side::Inlet));
+}

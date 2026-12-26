@@ -1,7 +1,8 @@
 use super::*;
 
 #[test]
-fn given_no_model_fields_when_station_built_then_a_1_phase_32_a_sim_with_one_connector() {
+fn given_no_model_fields_when_station_built_then_a_1_phase_32_a_sim_with_one_connector_and_no_main_meter()
+ {
     let model = Model::default();
 
     let station = model.station("CP1", true).unwrap();
@@ -16,12 +17,13 @@ fn given_no_model_fields_when_station_built_then_a_1_phase_32_a_sim_with_one_con
     );
     assert_eq!(station.connectors.len(), 1);
     assert_eq!(station.serial_number, "CP1");
+    assert!(!station.main_meter);
 }
 
 #[test]
 fn given_a_spawn_line_with_model_fields_when_station_built_then_it_carries_them() {
     let line = r#"{"command":"spawn","prefix":"CP","count":1,"vendor":"ACME","model":"WB22",
-        "firmware_version":"1.4.2","voltage_v":120,"max_current_a":16,"phases":1,"connectors":2}"#;
+        "firmware_version":"1.4.2","voltage_v":120,"max_current_a":16,"phases":1,"connectors":2,"main_meter":true}"#;
     let model: Model = serde_json::from_str(line).unwrap();
 
     let station = model.station("CP1", false).unwrap();
@@ -36,6 +38,7 @@ fn given_a_spawn_line_with_model_fields_when_station_built_then_it_carries_them(
         (120.0, 16.0, 1)
     );
     assert_eq!(station.connectors.len(), 2);
+    assert!(station.main_meter);
 }
 
 #[test]

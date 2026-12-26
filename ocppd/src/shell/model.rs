@@ -15,6 +15,7 @@ pub struct Model {
     max_output_a: f64,
     current: Current,
     connectors: usize,
+    main_meter: bool,
 }
 
 impl Default for Model {
@@ -29,6 +30,7 @@ impl Default for Model {
             max_output_a: 500.0,
             current: Current::Ac,
             connectors: 1,
+            main_meter: false,
         }
     }
 }
@@ -66,6 +68,7 @@ impl Model {
             phases,
             max_output_a: self.max_output_a,
             jitter,
+            main_meter: self.main_meter,
             connectors: vec![
                 Connector {
                     current: self.current,
