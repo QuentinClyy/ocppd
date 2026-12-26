@@ -351,3 +351,47 @@ fn given_send_during_idle_and_one_charging_evse_when_the_clock_boundary_passes_t
         .count();
     assert_eq!(clock, 0);
 }
+
+#[test]
+fn given_aligned_station_offline_when_the_boundary_passes_then_it_does_not_wake_for_it_again() {
+    let mut run = clock_aligned_two_evses();
+    run.input(100_000, Input::Tick);
+    run.input(200_000, Input::Disconnected);
+
+    run.input(900_000, Input::Tick);
+
+    let deadline = run.station.next_deadline();
+    assert!(deadline.is_none_or(|at| at > 900_000), "{deadline:?}");
+}
+
+#[test]
+fn given_ev_charged_for_10_minutes_unaligned_when_aligned_every_minute_then_the_first_interval_counts_only_its_minute()
+ {
+    let mut run = Run::accepted(86_400);
+    configure(&mut run, &[("SampledDataCtrlr.TxUpdatedInterval", "0")]);
+    charging(&mut run, 0);
+    tick(&mut run, 10 * MINUTE);
+    let both = "Energy.Active.Import.Register,Energy.Active.Import.Interval";
+    configure(
+        &mut run,
+        &[
+            ("AlignedDataCtrlr.Measurands", both),
+            ("AlignedDataCtrlr.Interval", "60"),
+        ],
+    );
+    tick(&mut run, 10 * MINUTE);
+
+    tick(&mut run, 11 * MINUTE);
+
+    let clock = sent(&run, "TransactionEvent").pop().unwrap();
+    assert_eq!(clock["triggerReason"], "MeterValueClock");
+    let values = &clock["meterValue"][0]["sampledValue"];
+    let (register, interval) = (
+        values[0]["value"].as_f64().unwrap(),
+        values[1]["value"].as_f64().unwrap(),
+    );
+    assert!(
+        interval > 0.0 && interval < register / 5.0,
+        "{interval} of {register}"
+    );
+}
