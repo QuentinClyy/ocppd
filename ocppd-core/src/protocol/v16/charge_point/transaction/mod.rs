@@ -253,6 +253,7 @@ impl ChargePoint {
             last_sample: now,
             last_register_wh: self.station.connectors[index].register_wh,
         };
+        self.open_transaction_data(now, index);
         let limit_w = self.composite_limit_w(index as u32 + 1, now);
         let supply = self.station.supply(index);
         self.station.connectors[index].start_charging(now, supply, limit_w);
@@ -262,20 +263,21 @@ impl ChargePoint {
         let Transaction::Active {
             transaction_id,
             id_tag,
+            last_register_wh,
             ..
         } = self.transactions[index].clone()
         else {
             return;
         };
-        let connector = &mut self.station.connectors[index];
-        connector.stop_charging(now);
+        self.station.connectors[index].stop_charging(now);
+        let transaction_data = self.close_transaction_data(now, index, last_register_wh);
         let request = StopTransactionRequest {
             id_tag: Some(id_tag),
-            meter_stop: connector.register_wh.round() as i32,
+            meter_stop: self.station.connectors[index].register_wh.round() as i32,
             timestamp: DateTime { unix_ms: now },
             transaction_id: transaction_id.unwrap_or_default(),
             reason: Some(reason),
-            transaction_data: None,
+            transaction_data,
         };
         let mut payload = json!(request);
         if let (None, Some(fields)) = (transaction_id, payload.as_object_mut()) {

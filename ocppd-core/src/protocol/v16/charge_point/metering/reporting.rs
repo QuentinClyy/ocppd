@@ -1,7 +1,9 @@
 use super::meter_values::{Reading, meter_value};
 use crate::api::io::Output;
 use crate::protocol::v16::charge_point::ChargePoint;
-use crate::protocol::v16::charge_point::provisioning::configuration::METER_VALUE_SAMPLE_INTERVAL;
+use crate::protocol::v16::charge_point::provisioning::configuration::{
+    METER_VALUE_SAMPLE_INTERVAL, METER_VALUES_SAMPLED_DATA,
+};
 use crate::protocol::v16::charge_point::transaction::Transaction;
 use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::availability::ChargePointStatus;
@@ -15,7 +17,7 @@ impl ChargePoint {
         let Some(interval) = self.configuration.interval_ms(METER_VALUE_SAMPLE_INTERVAL) else {
             return;
         };
-        let measurands = self.configuration.measurands();
+        let measurands = self.configuration.measurands(METER_VALUES_SAMPLED_DATA);
         for index in 0..self.transactions.len() {
             while let Transaction::Active { last_sample, .. } = self.transactions[index] {
                 let due = last_sample + interval;
@@ -45,6 +47,7 @@ impl ChargePoint {
         let reading = self.reading(index, at, last_register_wh, ReadingContext::SamplePeriodic);
         let sample = reading.sample;
         self.push_meter_values(index, at, transaction_id, &reading, measurands);
+        self.sample_transaction_data(at, index, &reading);
         let kind = EventKind::MeterSample {
             connector: index as u32 + 1,
             meter: electrical::meter(&sample, &reading.lines),

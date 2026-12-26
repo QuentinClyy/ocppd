@@ -1,4 +1,5 @@
 use crate::protocol::v16::charge_point::ChargePoint;
+use crate::protocol::v16::charge_point::provisioning::configuration::METER_VALUES_SAMPLED_DATA;
 use crate::protocol::v16::charge_point::transaction::Transaction;
 use crate::protocol::v16::messages::datatypes::meter_value::ReadingContext;
 use crate::protocol::v16::messages::firmware::DiagnosticsStatusNotificationRequest;
@@ -100,7 +101,7 @@ impl ChargePoint {
             _ => (None, self.station.connectors[index].sample(now).register_wh),
         };
         let reading = self.reading(index, now, last_register_wh, ReadingContext::Trigger);
-        let measurands = self.configuration.measurands();
+        let measurands = self.configuration.measurands(METER_VALUES_SAMPLED_DATA);
         self.push_meter_values(index, now, transaction_id, &reading, &measurands);
     }
 }
