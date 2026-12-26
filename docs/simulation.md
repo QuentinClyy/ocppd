@@ -64,8 +64,8 @@ ceiling; clients are served on another. The machine had 20.
 | 10 000 | 1.0 s | 282 MB | 0.03 core |
 | 25 000 | 2.3 s | 706 MB | 0.06 core |
 | 100 000 | 8.2 s | 2.8 GB | 0.17 core |
-| 10 000 on 2.0.1 | 1.3 s | 617 MB | 0.04 core |
-| 5 000 on 1.6 + 5 000 on 2.0.1 | 1.2 s | 450 MB | 0.03 core |
+| 10 000 on 2.0.1 | 1.2 s | 537 MB | 0.04 core |
+| 5 000 on 1.6 + 5 000 on 2.0.1 | 1.2 s | 411 MB | 0.04 core |
 | 10 000 charging, meter values every 10 s | 0.9 s | 299 MB | 0.11 core, 2 000 calls/s |
 | 10 000 charging, meter values every second | 1.0 s | 310 MB | 0.68 core, 11 000 calls/s |
 | 50 000 charging, meter values every 10 s | 4.3 s | 1.4 GB | 0.50 core, 10 000 calls/s |

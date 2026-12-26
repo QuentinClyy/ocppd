@@ -7,7 +7,7 @@ use crate::protocol::v201::messages::provisioning::report::{DataType, Mutability
 const PRIORITIES: &str = "AlwaysFront,InFront,NormalCycle";
 const STATES: &str = "Charging,Faulted,Idle,Unavailable";
 
-pub fn rows() -> Vec<Row<'static>> {
+pub fn rows() -> Vec<Row> {
     use DataType::{Boolean, Integer, MemberList};
     use Mutability::ReadOnly;
     vec![

@@ -5,11 +5,11 @@ use crate::protocol::v201::messages::provisioning::report::{
 };
 use crate::wire::ci_string::{CiString, TooLong};
 
-pub struct Row<'a> {
-    component: &'a str,
+pub struct Row {
+    component: &'static str,
     evse: Option<Evse>,
-    variable: &'a str,
-    instance: Option<&'a str>,
+    variable: &'static str,
+    instance: Option<&'static str>,
     value: String,
     mutability: Mutability,
     data_type: DataType,
@@ -19,13 +19,13 @@ pub struct Row<'a> {
     values: Option<&'static str>,
 }
 
-pub fn row<'a>(
-    component: &'a str,
-    variable: &'a str,
+pub fn row(
+    component: &'static str,
+    variable: &'static str,
     value: &str,
     mutability: Mutability,
     data_type: DataType,
-) -> Row<'a> {
+) -> Row {
     Row {
         component,
         evse: None,
@@ -41,8 +41,8 @@ pub fn row<'a>(
     }
 }
 
-impl<'a> Row<'a> {
-    pub fn instance(mut self, instance: &'a str) -> Self {
+impl Row {
+    pub fn instance(mut self, instance: &'static str) -> Self {
         self.instance = Some(instance);
         self
     }
@@ -76,12 +76,12 @@ impl<'a> Row<'a> {
         Ok(Entry {
             component: Component {
                 evse: self.evse,
-                name: CiString::new(self.component)?,
+                name: CiString::shared(self.component)?,
                 instance: None,
             },
             variable: Variable {
-                name: CiString::new(self.variable)?,
-                instance: text(self.instance)?,
+                name: CiString::shared(self.variable)?,
+                instance: shared(self.instance)?,
             },
             value: self.value,
             mutability: self.mutability,
@@ -99,8 +99,4 @@ impl<'a> Row<'a> {
 
 fn shared<const N: usize>(value: Option<&'static str>) -> Result<Option<CiString<N>>, TooLong> {
     value.map(CiString::shared).transpose()
-}
-
-fn text<const N: usize>(value: Option<&str>) -> Result<Option<CiString<N>>, TooLong> {
-    value.map(CiString::new).transpose()
 }

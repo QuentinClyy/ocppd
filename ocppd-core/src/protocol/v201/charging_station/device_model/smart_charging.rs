@@ -7,7 +7,7 @@ use crate::protocol::v201::messages::provisioning::report::{DataType, Mutability
 
 const UNITS: &str = "A,W";
 
-pub fn rows() -> Vec<Row<'static>> {
+pub fn rows() -> Vec<Row> {
     use DataType::{Boolean, Decimal, Integer, MemberList};
     use Mutability::{ReadOnly, ReadWrite};
     vec![
