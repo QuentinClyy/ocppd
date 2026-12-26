@@ -236,7 +236,7 @@ fn reported(sampled: &Value, measurand: &str) -> Vec<Value> {
 fn given_every_ac_measurand_configured_when_sampled_then_each_is_reported() {
     let supported = measurands(Current::Ac);
 
-    let sampled = sampled_with(Current::Ac, &supported);
+    let sampled = sampled_with(Current::Ac, supported);
 
     let missing: Vec<_> = supported
         .split(',')

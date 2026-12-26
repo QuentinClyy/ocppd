@@ -1,9 +1,10 @@
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::fmt;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
-pub struct CiString<const N: usize>(String);
+pub struct CiString<const N: usize>(Cow<'static, str>);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TooLong {
@@ -24,6 +25,16 @@ impl<const N: usize> CiString<N> {
         Self::try_from(value.to_owned())
     }
 
+    pub fn shared(value: &'static str) -> Result<Self, TooLong> {
+        if value.chars().count() > N {
+            return Err(TooLong {
+                value: value.into(),
+                max: N,
+            });
+        }
+        Ok(CiString(Cow::Borrowed(value)))
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -40,13 +51,13 @@ impl<const N: usize> TryFrom<String> for CiString<N> {
         if value.chars().count() > N {
             return Err(TooLong { value, max: N });
         }
-        Ok(CiString(value))
+        Ok(CiString(Cow::Owned(value)))
     }
 }
 
 impl<const N: usize> From<CiString<N>> for String {
     fn from(value: CiString<N>) -> String {
-        value.0
+        value.0.into_owned()
     }
 }
 

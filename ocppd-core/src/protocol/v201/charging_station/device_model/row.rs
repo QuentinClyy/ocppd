@@ -13,10 +13,10 @@ pub struct Row<'a> {
     value: String,
     mutability: Mutability,
     data_type: DataType,
-    unit: Option<&'a str>,
+    unit: Option<&'static str>,
     min: Option<f64>,
     max: Option<f64>,
-    values: Option<&'a str>,
+    values: Option<&'static str>,
 }
 
 pub fn row<'a>(
@@ -52,7 +52,7 @@ impl<'a> Row<'a> {
         self
     }
 
-    pub fn unit(mut self, unit: &'a str) -> Self {
+    pub fn unit(mut self, unit: &'static str) -> Self {
         self.unit = Some(unit);
         self
     }
@@ -67,7 +67,7 @@ impl<'a> Row<'a> {
         self
     }
 
-    pub fn values(mut self, values: &'a str) -> Self {
+    pub fn values(mut self, values: &'static str) -> Self {
         self.values = Some(values);
         self
     }
@@ -86,15 +86,19 @@ impl<'a> Row<'a> {
             value: self.value,
             mutability: self.mutability,
             characteristics: VariableCharacteristics {
-                unit: text(self.unit)?,
+                unit: shared(self.unit)?,
                 data_type: self.data_type,
                 min_limit: self.min,
                 max_limit: self.max,
-                values_list: text(self.values)?,
+                values_list: shared(self.values)?,
                 supports_monitoring: true,
             },
         })
     }
+}
+
+fn shared<const N: usize>(value: Option<&'static str>) -> Result<Option<CiString<N>>, TooLong> {
+    value.map(CiString::shared).transpose()
 }
 
 fn text<const N: usize>(value: Option<&str>) -> Result<Option<CiString<N>>, TooLong> {
