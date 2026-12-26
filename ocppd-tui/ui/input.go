@@ -32,6 +32,8 @@ func (m Model) key(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m, tea.Quit
 	case m.help:
 		return m.helpKey(key), nil
+	case m.reading != nil:
+		return m.readingKey(key), nil
 	case key == "?" && !m.isTyping():
 		m.help = true
 		return m, nil

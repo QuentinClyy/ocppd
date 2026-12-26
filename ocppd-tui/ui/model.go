@@ -31,6 +31,8 @@ type Model struct {
 	notice     string
 	help       bool
 	helpTop    int
+	reading    *logpane.Line
+	readingTop int
 	focus      pane
 	filters    [paneCount]textinput.Model
 	filtering  bool
@@ -78,7 +80,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.stations = m.stations.Follow(m.shown())
 		return m, cmd
 	case tea.MouseWheelMsg:
-		if !m.overlaid() {
+		if m.reading != nil || !m.overlaid() {
 			m = m.wheel(msg)
 		}
 	case tea.MouseClickMsg:
@@ -133,7 +135,7 @@ func (m Model) View() tea.View {
 }
 
 func (m Model) overlaid() bool {
-	return m.help || m.form != nil || m.details != nil || m.actions != nil
+	return m.help || m.reading != nil || m.form != nil || m.details != nil || m.actions != nil
 }
 
 func (m Model) outdated() bool {

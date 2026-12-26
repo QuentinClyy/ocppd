@@ -1,6 +1,7 @@
 package logpane
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -18,6 +19,7 @@ type Line struct {
 	Text    string
 	IsAlarm bool
 	wire    *wireFrame
+	raw     string
 }
 
 func Note(text string) Line {
@@ -75,6 +77,24 @@ func (l Line) Event() []draw.Span {
 		kind = draw.Bad
 	}
 	return []draw.Span{{Text: draw.Pad(l.Kind, 22) + " ", Style: kind}, {Text: l.Text}}
+}
+
+func (l Line) Full() string {
+	if l.raw != "" {
+		l.Text = l.raw
+	}
+	return l.String()
+}
+
+func (l Line) Document() string {
+	if l.raw == "" {
+		return l.Text
+	}
+	var indented bytes.Buffer
+	if json.Indent(&indented, []byte(l.raw), "", "  ") != nil {
+		return l.raw
+	}
+	return indented.String()
 }
 
 func (l Line) String() string {

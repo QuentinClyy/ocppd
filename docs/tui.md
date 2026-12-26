@@ -15,8 +15,11 @@ terminal's own.
 - **The log** shows every event, or the selected station's: **h l** switches. **V**
   selects lines and **y** copies them, if your terminal allows it (OSC 52).
 - **w** in the log adds every OCPP frame, as sent or received: **→** from the
-  station, **←** to it, with the reply named after its call. Heartbeats stay
-  hidden until **H**. Other clients of the daemon are not affected.
+  station, **←** to it, with the reply named after its call. A row shows the
+  payload only; **y** and **/** use the whole frame. Heartbeats stay hidden
+  until **H**. Other clients of the daemon are not affected.
+- **enter** in the log opens the line in full, a frame as indented JSON.
+  **esc** closes it.
 - **Space** opens a station: its connectors, its last events and, with **l**,
   its configuration. Grey keys are
   [read-only](configuration.md#read-only-settings) while the station is up.

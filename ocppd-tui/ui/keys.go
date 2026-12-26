@@ -28,6 +28,7 @@ var paneBindings = map[pane][]draw.Binding{
 		{Group: "moving", Keys: "g G", Help: "oldest / newest line"},
 		{Group: "moving", Keys: "^d ^u", Help: "half a page down / up"},
 		{Group: "moving", Keys: "/", Help: "filter by text", Bar: "filter"},
+		{Group: "moving", Keys: "enter", Help: "read the whole line", Bar: "read"},
 		{Group: "copying", Keys: "V", Help: "select lines from here", Bar: "select"},
 		{Group: "copying", Keys: "y", Help: "copy the selection, or this line", Bar: "copy"},
 		{Group: "copying", Keys: "esc", Help: "drop the selection"},

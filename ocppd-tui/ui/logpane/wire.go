@@ -1,10 +1,15 @@
 package logpane
 
-import "encoding/json"
+import (
+	"bytes"
+	"encoding/json"
+	"strings"
+)
 
 const (
-	callType  = 2
-	errorType = 4
+	callType   = 2
+	resultType = 3
+	errorType  = 4
 )
 
 type wireFrame struct {
@@ -17,25 +22,48 @@ type wireFrame struct {
 func wireLine(station, clock string, event map[string]any) Line {
 	direction, _ := event["direction"].(string)
 	frame, _ := event["frame"].(string)
-	l := Line{Station: station, Clock: clock, Kind: "wire", Text: frame}
-	if w, ok := parseWire(direction, frame); ok {
-		l.wire, l.Kind, l.IsAlarm = &w, w.label(), w.typeID == errorType
+	l := Line{Station: station, Clock: clock, Kind: "wire", Text: oneRow(frame), raw: frame}
+	var parts []json.RawMessage
+	if err := json.Unmarshal([]byte(frame), &parts); err != nil || len(parts) < 3 {
+		return l
+	}
+	w := parseWire(direction, parts)
+	l.wire, l.Kind, l.IsAlarm = &w, w.label(), w.typeID == errorType
+	if payload := w.payload(parts); payload != "" {
+		l.Text = payload
 	}
 	return l
 }
 
-func parseWire(direction, raw string) (wireFrame, bool) {
-	var frame []any
-	if err := json.Unmarshal([]byte(raw), &frame); err != nil || len(frame) < 3 {
-		return wireFrame{}, false
+func parseWire(direction string, parts []json.RawMessage) wireFrame {
+	w := wireFrame{out: direction == "out"}
+	if json.Unmarshal(parts[0], &w.typeID) != nil || json.Unmarshal(parts[1], &w.id) != nil {
+		return w
 	}
-	typeID, _ := frame[0].(float64)
-	id, _ := frame[1].(string)
-	w := wireFrame{out: direction == "out", typeID: int(typeID), id: id}
-	if w.typeID == callType {
-		w.action, _ = frame[2].(string)
+	if w.typeID == callType && json.Unmarshal(parts[2], &w.action) != nil {
+		w.action = ""
 	}
-	return w, true
+	return w
+}
+
+func (w wireFrame) payload(parts []json.RawMessage) string {
+	switch {
+	case w.typeID == callType && len(parts) > 3:
+		return oneRow(string(parts[3]))
+	case w.typeID == resultType:
+		return oneRow(string(parts[2]))
+	case w.typeID == errorType && len(parts) > 3:
+		return oneRow(string(parts[2])) + " " + oneRow(string(parts[3]))
+	}
+	return ""
+}
+
+func oneRow(text string) string {
+	var compact bytes.Buffer
+	if json.Compact(&compact, []byte(text)) == nil {
+		return compact.String()
+	}
+	return strings.Join(strings.Fields(text), " ")
 }
 
 func (w wireFrame) label() string {
