@@ -28,6 +28,7 @@ use crate::protocol::v201::messages::provisioning::boot::{
     BootNotificationRequest, BootReason, ChargingStationInfo,
 };
 use crate::station::Station;
+use crate::station::electrical;
 use crate::wire::ci_string::{CiString, TooLong};
 
 use crate::wire::outbox::Outbox;
@@ -75,6 +76,7 @@ pub struct ChargingStation {
     startup_reported: bool,
     next_aligned: Option<u64>,
     aligned_wh: Vec<f64>,
+    main_aligned_wh: f64,
     boot_request: BootNotificationRequest,
     registration: Registration,
     network: NetworkProfiles,
@@ -108,6 +110,7 @@ impl ChargingStation {
             .iter()
             .map(|connector| connector.register_wh)
             .collect();
+        let main_aligned_wh = electrical::main_meter(&station, 0).sample.register_wh;
         let device_model = DeviceModel::new(table::entries(&station)?);
         Ok(ChargingStation {
             station,
@@ -131,6 +134,7 @@ impl ChargingStation {
             startup_reported: false,
             next_aligned: None,
             aligned_wh,
+            main_aligned_wh,
             boot_request,
             registration: Registration::Offline,
             network: NetworkProfiles::default(),

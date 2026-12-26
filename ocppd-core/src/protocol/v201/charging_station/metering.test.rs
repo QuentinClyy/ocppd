@@ -300,3 +300,54 @@ fn given_two_periodic_samples_when_the_energy_interval_is_read_then_each_counts_
     assert_eq!(first_interval, first_register);
     assert!((second_interval - (second_register - first_register)).abs() <= 1.0);
 }
+
+#[test]
+fn given_station_with_a_main_meter_when_the_clock_boundary_passes_then_evse_0_reports_the_grid_without_what_only_an_evse_offers_per_j01_fr_03_fr_04_fr_14()
+ {
+    let mut run = clock_aligned_two_evses();
+    run.station.station.main_meter = true;
+    let measurands = "Energy.Active.Import.Register,Current.Offered,Voltage";
+    configure(&mut run, &[("AlignedDataCtrlr.Measurands", measurands)]);
+    run.input(100_000, Input::Tick);
+
+    tick(&mut run, 900_000);
+
+    let main = sent(&run, "MeterValues")
+        .into_iter()
+        .find(|sent| sent["evseId"] == 0)
+        .unwrap();
+    let reported: Vec<(Value, Value)> = main["meterValue"][0]["sampledValue"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| (value["measurand"].clone(), value["location"].clone()))
+        .collect();
+    assert_eq!(
+        reported[0],
+        (json!("Energy.Active.Import.Register"), json!("Inlet"))
+    );
+    assert!(
+        reported[1..]
+            .iter()
+            .all(|(measurand, location)| *measurand == "Voltage" && *location == "Inlet")
+    );
+}
+
+#[test]
+fn given_send_during_idle_and_one_charging_evse_when_the_clock_boundary_passes_then_no_clock_values_anywhere_per_j01_fr_20_and_tc_j_06()
+ {
+    let mut run = clock_aligned_two_evses();
+    run.station.station.main_meter = true;
+    configure(&mut run, &[("AlignedDataCtrlr.SendDuringIdle", "true")]);
+    run.input(100_000, Input::Tick);
+    charging(&mut run, 200_000);
+
+    tick(&mut run, 900_000);
+
+    assert!(sent(&run, "MeterValues").is_empty());
+    let clock = sent(&run, "TransactionEvent")
+        .into_iter()
+        .filter(|event| event["triggerReason"] == "MeterValueClock")
+        .count();
+    assert_eq!(clock, 0);
+}
