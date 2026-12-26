@@ -102,7 +102,7 @@ impl ChargePoint {
         };
         let reading = self.reading(index, now, last_register_wh, ReadingContext::Trigger);
         let measurands = self.configuration.measurands(METER_VALUES_SAMPLED_DATA);
-        self.push_meter_values(index, now, transaction_id, &reading, &measurands);
+        self.push_meter_values(index as u32 + 1, now, transaction_id, &reading, &measurands);
     }
 }
 

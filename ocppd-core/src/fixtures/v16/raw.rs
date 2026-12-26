@@ -19,6 +19,7 @@ pub fn station() -> Station {
         phases: 3,
         max_output_a: 500.0,
         jitter: false,
+        main_meter: false,
         connectors: vec![Connector::default()],
     }
 }

@@ -35,6 +35,7 @@ security profile gets profile 1 when it has a `ws://` url, else 2.
 | `max_output_a` | `500` | a `dc` station's maximum output current |
 | `current` | `"ac"` | `"ac"` or `"dc"`; a `dc` station needs `phases` 3, and a 2.0.1 one has `cCCS2` connectors |
 | `connectors` | `1` | the number of connectors; a 2.0.1 station has one EVSE per connector |
+| `main_meter` | `false` | a grid meter for the whole station, sent with clock-aligned values as connector 0 |
 | `jitter` | `true` | spread heartbeats and reconnects; `false` aligns the whole fleet, to test load storms |
 | `connect` | `true` | `false` spawns the station offline: it does not connect until a `connect` command |
 | `configuration` | none | settings applied before the first connection; a refused one stops the spawn |

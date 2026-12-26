@@ -81,6 +81,7 @@ pub struct ChargePoint {
     next_ping: Option<u64>,
     next_aligned: Option<u64>,
     aligned_wh: Vec<f64>,
+    main_aligned_wh: f64,
     stop_data: Vec<Vec<MeterValue>>,
 }
 
@@ -98,11 +99,6 @@ impl ChargePoint {
             meter_serial_number: None,
         };
         let connectors = station.connectors.len();
-        let aligned_wh = station
-            .connectors
-            .iter()
-            .map(|connector| connector.register_wh)
-            .collect();
         let configuration = Configuration::new(connectors, station.current())?;
         Ok(ChargePoint {
             station,
@@ -139,7 +135,8 @@ impl ChargePoint {
             failing: FailingTransfers::default(),
             next_ping: None,
             next_aligned: None,
-            aligned_wh,
+            aligned_wh: vec![0.0; connectors],
+            main_aligned_wh: 0.0,
             stop_data: vec![Vec::new(); connectors],
         })
     }
@@ -212,6 +209,8 @@ impl ChargePoint {
         if self.is_accepted() {
             self.report_statuses(&mut out, now);
             self.aligned_tick(now);
+        } else {
+            self.next_aligned = None;
         }
         self.advance_firmware(&mut out, now);
         self.advance_diagnostics(&mut out, now);

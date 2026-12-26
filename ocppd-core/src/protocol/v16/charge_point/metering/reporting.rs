@@ -9,7 +9,8 @@ use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::availability::ChargePointStatus;
 use crate::protocol::v16::messages::datatypes::meter_value::{Measurand, ReadingContext};
 use crate::protocol::v16::messages::meter_values::MeterValuesRequest;
-use crate::station::{body, electrical};
+use crate::station::body;
+use crate::station::electrical::{self, Side};
 use serde_json::json;
 
 impl ChargePoint {
@@ -46,7 +47,7 @@ impl ChargePoint {
         };
         let reading = self.reading(index, at, last_register_wh, ReadingContext::SamplePeriodic);
         let sample = reading.sample;
-        self.push_meter_values(index, at, transaction_id, &reading, measurands);
+        self.push_meter_values(index as u32 + 1, at, transaction_id, &reading, measurands);
         self.sample_transaction_data(at, index, &reading);
         let kind = EventKind::MeterSample {
             connector: index as u32 + 1,
@@ -77,12 +78,18 @@ impl ChargePoint {
         let lines = electrical::lines(&self.station, index, &sample, at);
         Reading {
             sample,
+            side: Side::Outlet,
             grid: electrical::grid(&self.station, index, &lines, at),
-            temperature_c: body::temperature_c(&self.station, index, &sample, at),
-            fan_rpm: body::fan_rpm(&self.station, &sample),
+            temperature_c: Some(body::temperature_c(&self.station, index, &sample, at)),
+            fan_rpm: Some(body::fan_rpm(&self.station, &sample)),
             lines,
-            offered_w,
-            offered_a: electrical::offered_a(&self.station, index, &sample, offered_w),
+            offered_w: Some(offered_w),
+            offered_a: Some(electrical::offered_a(
+                &self.station,
+                index,
+                &sample,
+                offered_w,
+            )),
             soc: connector.plugged.as_ref().map(|_| sample.soc),
             interval_wh: sample.register_wh - last_register_wh,
             context,
@@ -91,22 +98,45 @@ impl ChargePoint {
 
     pub(crate) fn push_meter_values(
         &mut self,
-        index: usize,
+        connector_id: u32,
         at: u64,
         transaction_id: Option<i32>,
         reading: &Reading,
         measurands: &[Measurand],
     ) {
-        if measurands.is_empty() {
+        let sampled = meter_value(at, reading, measurands);
+        if sampled.sampled_value.is_empty() {
             return;
         }
         let request = MeterValuesRequest {
-            connector_id: index as u32 + 1,
+            connector_id,
             transaction_id,
-            meter_value: vec![meter_value(at, reading, measurands)],
+            meter_value: vec![sampled],
         };
         self.outbox
-            .push("MeterValues", index as u32 + 1, json!(request));
+            .push("MeterValues", connector_id, json!(request));
+    }
+
+    pub(crate) fn main_reading(
+        &self,
+        at: u64,
+        last_register_wh: f64,
+        context: ReadingContext,
+    ) -> Reading {
+        let main = electrical::main_meter(&self.station, at);
+        Reading {
+            interval_wh: main.sample.register_wh - last_register_wh,
+            sample: main.sample,
+            side: Side::Inlet,
+            lines: main.lines,
+            grid: main.grid,
+            temperature_c: None,
+            fan_rpm: None,
+            offered_w: None,
+            offered_a: None,
+            soc: None,
+            context,
+        }
     }
 
     pub(crate) fn transaction_deadline(&self) -> Option<u64> {

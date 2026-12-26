@@ -72,6 +72,55 @@ pub fn grid(station: &Station, index: usize, lines: &[Line], now: u64) -> Grid {
     }
 }
 
+pub struct MainMeter {
+    pub sample: Sample,
+    pub lines: Vec<Line>,
+    pub grid: Grid,
+}
+
+pub fn main_meter(station: &Station, now: u64) -> MainMeter {
+    let mut amps = vec![0.0; station.phases as usize];
+    let mut register_wh = 0.0;
+    for index in 0..station.connectors.len() {
+        let sample = station.connectors[index].sample(now);
+        let lines = lines(station, index, &sample, now);
+        let grid = grid(station, index, &lines, now);
+        register_wh += grid.energy_wh(sample.register_wh);
+        for line in lines.iter().filter(|line| line.side == grid.side) {
+            amps[line.phase.unwrap_or(0)] += line.current_a;
+        }
+    }
+    let lines: Vec<Line> = amps
+        .into_iter()
+        .enumerate()
+        .map(|(phase, current_a)| Line {
+            side: Side::Inlet,
+            phase: Some(phase),
+            voltage_v: station.voltage_v,
+            current_a,
+        })
+        .collect();
+    let power_w = power_w(&lines, Side::Inlet).unwrap_or(0.0);
+    let quantity = QUANTITIES_PER_CONNECTOR * station.connectors.len() + FREQUENCY_QUANTITY;
+    MainMeter {
+        sample: Sample {
+            register_wh,
+            power_w,
+            current_a: 0.0,
+            voltage_v: station.voltage_v,
+            soc: 0.0,
+        },
+        grid: Grid {
+            side: Side::Inlet,
+            frequency_hz: noisy(station, now, quantity, FREQUENCY_NOISE, FREQUENCY_HZ),
+            power_factor: POWER_FACTOR,
+            active_w: power_w,
+            efficiency: 1.0,
+        },
+        lines,
+    }
+}
+
 pub fn meter(sample: &Sample, lines: &[Line]) -> Meter {
     Meter {
         register_wh: sample.register_wh,

@@ -51,6 +51,7 @@ impl Csms {
             phases: 3,
             max_output_a: 500.0,
             jitter: false,
+            main_meter: false,
             connectors: vec![Connector::default(); connectors],
         };
         let mut csms = Csms {
