@@ -150,3 +150,40 @@ fn given_jitter_when_the_station_is_the_limit_then_no_side_draws_more_than_offer
         }
     }
 }
+
+#[test]
+fn given_ac_station_when_charging_then_grid_read_at_the_outlet_at_50_hz() {
+    let station = plugged(Current::Ac, 3, false);
+    let lines = lines(&station, 0, &charging_sample(11_040.0), NOW);
+
+    let grid = grid(&station, 0, &lines, NOW);
+
+    assert_eq!(grid.side, Side::Outlet);
+    assert_eq!(grid.frequency_hz, 50.0);
+    assert!((grid.active_w - 11_040.0).abs() < 1e-9);
+    assert_eq!(grid.energy_wh(1_000.0), 1_000.0);
+}
+
+#[test]
+fn given_dc_station_when_charging_then_grid_read_at_the_inlet_with_energy_before_losses() {
+    let station = plugged(Current::Dc, 3, false);
+    let lines = lines(&station, 0, &charging_sample(47_500.0), NOW);
+
+    let grid = grid(&station, 0, &lines, NOW);
+
+    assert_eq!(grid.side, Side::Inlet);
+    assert!((grid.active_w - 50_000.0).abs() < 1e-6);
+    assert!((grid.energy_wh(950.0) - 1_000.0).abs() < 1e-9);
+}
+
+#[test]
+fn given_grid_reading_when_reactive_and_apparent_derived_then_they_close_the_power_triangle() {
+    let station = plugged(Current::Ac, 3, false);
+    let grid = grid(&station, 0, &[], NOW);
+
+    let (reactive, apparent) = (grid.reactive(10_000.0), grid.apparent(10_000.0));
+
+    assert!(reactive > 0.0 && apparent > 10_000.0);
+    let triangle = 10_000.0_f64.powi(2) + reactive.powi(2);
+    assert!((apparent.powi(2) - triangle).abs() < 1e-3);
+}

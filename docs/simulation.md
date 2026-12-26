@@ -25,8 +25,10 @@ station is simulated.
   - `ac`: voltage on every phase, current on the phases the EV uses.
   - `dc`: battery voltage and current at the `Outlet`; grid voltage, current
     and power (with the loss) per phase at the `Inlet`.
-  - `SoC` only on `dc`, where the EV sends it (DIN SPEC 70121, ISO 15118-2);
-    an `ac` station refuses it as a measurand.
+  - Grid side (`Outlet` on `ac`, `Inlet` on `dc`): 50 Hz, power factor 0.99.
+    Nothing is exported. Temperature and fan speed rise with load.
+  - `SoC` only on `dc`, where the EV sends it (DIN SPEC 70121, ISO 15118-2),
+    and `RPM`: an `ac` station refuses both as measurands.
   - Voltage and current carry ±0.5 % and ±1 % noise, repeatable per station
     and time, none with `jitter` `false`. The energy register is exact, and
     noise never lifts power above what the station offers.

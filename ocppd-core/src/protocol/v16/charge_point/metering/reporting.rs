@@ -7,7 +7,7 @@ use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::availability::ChargePointStatus;
 use crate::protocol::v16::messages::datatypes::meter_value::{Measurand, ReadingContext};
 use crate::protocol::v16::messages::meter_values::MeterValuesRequest;
-use crate::station::electrical;
+use crate::station::{body, electrical};
 use serde_json::json;
 
 impl ChargePoint {
@@ -71,9 +71,13 @@ impl ChargePoint {
         let connector = &self.station.connectors[index];
         let sample = connector.sample(at);
         let offered_w = connector.offered_w().unwrap_or(self.station.limit_w());
+        let lines = electrical::lines(&self.station, index, &sample, at);
         Reading {
             sample,
-            lines: electrical::lines(&self.station, index, &sample, at),
+            grid: electrical::grid(&self.station, index, &lines, at),
+            temperature_c: body::temperature_c(&self.station, index, &sample, at),
+            fan_rpm: body::fan_rpm(&self.station, &sample),
+            lines,
             offered_w,
             offered_a: electrical::offered_a(&self.station, index, &sample, offered_w),
             soc: connector.plugged.as_ref().map(|_| sample.soc),
