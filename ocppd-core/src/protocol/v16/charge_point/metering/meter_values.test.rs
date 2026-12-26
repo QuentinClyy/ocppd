@@ -202,3 +202,109 @@ fn given_charging_ac_ev_when_sampled_then_the_meter_sample_carries_the_outlet_vo
     assert_eq!(voltage_v, 230.0);
     assert!(current_import_a > 0.0, "{current_import_a}");
 }
+
+const AC_SUPPORTED: [&str; 20] = [
+    "Energy.Active.Export.Register",
+    "Energy.Active.Import.Register",
+    "Energy.Reactive.Export.Register",
+    "Energy.Reactive.Import.Register",
+    "Energy.Active.Export.Interval",
+    "Energy.Active.Import.Interval",
+    "Energy.Reactive.Export.Interval",
+    "Energy.Reactive.Import.Interval",
+    "Power.Active.Export",
+    "Power.Active.Import",
+    "Power.Offered",
+    "Power.Reactive.Export",
+    "Power.Reactive.Import",
+    "Power.Factor",
+    "Current.Import",
+    "Current.Export",
+    "Current.Offered",
+    "Voltage",
+    "Frequency",
+    "Temperature",
+];
+
+fn sampled_with(measurands: &str) -> Value {
+    let mut csms = Csms::charging(0, EvSpec::default());
+    csms.configure(0, "MeterValuesSampledData", measurands);
+    csms.input(MINUTE, Input::Tick);
+    csms.sent("MeterValues")[0]["meterValue"][0]["sampledValue"].clone()
+}
+
+fn reported(sampled: &Value, measurand: &str) -> Vec<Value> {
+    sampled
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|value| value["measurand"] == measurand)
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn given_every_ac_measurand_configured_when_sampled_then_each_is_reported() {
+    let status = Csms::charging(0, EvSpec::default()).configure(
+        0,
+        "MeterValuesSampledData",
+        &AC_SUPPORTED.join(","),
+    );
+
+    let sampled = sampled_with(&AC_SUPPORTED.join(","));
+
+    assert_eq!(status, "Accepted");
+    let missing: Vec<_> = AC_SUPPORTED
+        .iter()
+        .filter(|measurand| reported(&sampled, measurand).is_empty())
+        .collect();
+    assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn given_charging_ac_ev_when_grid_measurands_sampled_then_power_factor_frequency_and_reactive_power_at_the_outlet()
+ {
+    let sampled = sampled_with("Power.Factor,Frequency,Power.Reactive.Import");
+
+    let values: Vec<(String, String)> = sampled
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| {
+            let text = value["value"].as_str().unwrap().to_string();
+            (text, value["location"].as_str().unwrap().to_string())
+        })
+        .collect();
+
+    assert_eq!(values[0], ("0.99".into(), "Outlet".into()));
+    assert_eq!(values[1], ("50.00".into(), "Outlet".into()));
+    let var: f64 = values[2].0.parse().unwrap();
+    assert!(var > 0.0, "{var}");
+    assert_eq!(values[2].1, "Outlet");
+}
+
+#[test]
+fn given_charging_ev_when_export_measurands_sampled_then_nothing_flows_back() {
+    let sampled = sampled_with("Energy.Active.Export.Register,Power.Active.Export,Current.Export");
+
+    let values: Vec<&str> = sampled
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| value["value"].as_str().unwrap())
+        .collect();
+
+    assert_eq!(values, vec!["0", "0", "0.0", "0.0", "0.0"]);
+}
+
+#[test]
+fn given_charging_ev_when_temperature_sampled_then_read_inside_the_station_in_celsius() {
+    let sampled = sampled_with("Temperature");
+
+    let temperature = &reported(&sampled, "Temperature")[0];
+
+    assert_eq!(temperature["location"], "Body");
+    assert_eq!(temperature["unit"], "Celsius");
+    let celsius: f64 = temperature["value"].as_str().unwrap().parse().unwrap();
+    assert!((25.0..=45.0).contains(&celsius), "{celsius}");
+}

@@ -70,7 +70,7 @@ fn given_booted_charge_point_when_keys_changed_then_only_values_the_station_hono
         ("HeartbeatInterval", "-5", "Rejected"),
         ("StopTransactionOnEVSideDisconnect", "false", "Rejected"),
         ("StopTransactionOnEVSideDisconnect", "true", "Accepted"),
-        ("MeterValuesSampledData", "Temperature", "Rejected"),
+        ("MeterValuesSampledData", "SoC", "Rejected"),
         ("MeterValuesSampledData", "Voltage,Voltage", "Rejected"),
         (
             "MeterValuesSampledData",
@@ -361,24 +361,31 @@ fn given_disconnected_charge_point_when_a_read_only_limit_is_set_to_text_then_re
     );
 }
 
-fn soc_change(current: Current) -> ConfigurationStatus {
+fn sampled_change(current: Current, measurands: &str) -> ConfigurationStatus {
     let mut configuration = Configuration::new(1, current).unwrap();
     configuration.change(&ChangeConfigurationRequest {
         key: CiString::new("MeterValuesSampledData").unwrap(),
-        value: CiString::new("Energy.Active.Import.Register,SoC").unwrap(),
+        value: CiString::new(measurands).unwrap(),
     })
 }
 
 #[test]
 fn given_ac_station_when_soc_measurand_configured_then_rejected_as_the_ev_never_sends_it() {
-    let status = soc_change(Current::Ac);
+    let status = sampled_change(Current::Ac, "Energy.Active.Import.Register,SoC");
+
+    assert_eq!(status, ConfigurationStatus::Rejected);
+}
+
+#[test]
+fn given_ac_station_when_fan_speed_measurand_configured_then_rejected_as_a_wallbox_has_no_fan() {
+    let status = sampled_change(Current::Ac, "RPM");
 
     assert_eq!(status, ConfigurationStatus::Rejected);
 }
 
 #[test]
 fn given_dc_station_when_soc_measurand_configured_then_accepted() {
-    let status = soc_change(Current::Dc);
+    let status = sampled_change(Current::Dc, "Energy.Active.Import.Register,SoC");
 
     assert_eq!(status, ConfigurationStatus::Accepted);
 }
@@ -396,7 +403,7 @@ fn given_dc_station_when_sampled_data_max_length_read_then_every_supported_measu
 
     assert_eq!(
         configuration.number("MeterValuesSampledDataMaxLength"),
-        Some(8)
+        Some(22)
     );
 }
 
@@ -433,10 +440,10 @@ fn given_booted_charge_point_when_max_length_keys_asked_then_read_only_and_sized
         values,
         [
             ("ConnectorPhaseRotationMaxLength", readonly.clone(), "2"),
-            ("MeterValuesAlignedDataMaxLength", readonly.clone(), "7"),
-            ("MeterValuesSampledDataMaxLength", readonly.clone(), "7"),
-            ("StopTxnAlignedDataMaxLength", readonly.clone(), "7"),
-            ("StopTxnSampledDataMaxLength", readonly.clone(), "7"),
+            ("MeterValuesAlignedDataMaxLength", readonly.clone(), "20"),
+            ("MeterValuesSampledDataMaxLength", readonly.clone(), "20"),
+            ("StopTxnAlignedDataMaxLength", readonly.clone(), "20"),
+            ("StopTxnSampledDataMaxLength", readonly.clone(), "20"),
             ("SupportedFeatureProfilesMaxLength", readonly, "6"),
         ]
     );

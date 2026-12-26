@@ -2,7 +2,7 @@ use crate::protocol::v16::messages::datatypes::meter_value::{
     Location, Measurand, MeterValue, Phase, ReadingContext, SampledValue, UnitOfMeasure,
 };
 use crate::station::charge::Sample;
-use crate::station::electrical::{self, Line, Side};
+use crate::station::electrical::{self, Grid, Line, Side};
 use crate::wire::date_time::DateTime;
 
 const LINES: [(Phase, Phase); 3] = [
@@ -14,6 +14,9 @@ const LINES: [(Phase, Phase); 3] = [
 pub struct Reading {
     pub sample: Sample,
     pub lines: Vec<Line>,
+    pub grid: Grid,
+    pub temperature_c: f64,
+    pub fan_rpm: f64,
     pub offered_w: f64,
     pub offered_a: f64,
     pub soc: Option<f64>,
@@ -39,55 +42,82 @@ fn sampled(measurand: Measurand, reading: &Reading) -> Vec<SampledValue> {
         measurand: Some(measurand),
         phase,
         location: Some(location(side)),
-        unit: Some(unit),
+        unit,
     };
-    let total = |text: String, unit| vec![value(text, None, Side::Outlet, unit)];
-    let lines = reading.lines.iter();
+    let at = |side, number: f64, places: usize, unit| {
+        vec![value(format!("{number:.places$}"), None, side, unit)]
+    };
+    let (outlet, grid) = (Side::Outlet, reading.grid.side);
+    let body = |number: f64, places: usize, unit| {
+        let text = format!("{number:.places$}");
+        vec![SampledValue {
+            location: Some(Location::Body),
+            ..value(text, None, outlet, unit)
+        }]
+    };
+    let per_line = |phase_of: fn(usize) -> Phase, read: fn(&Line) -> f64, unit| {
+        reading
+            .lines
+            .iter()
+            .map(|line| {
+                let phase = line.phase.map(phase_of);
+                value(format!("{:.1}", read(line)), phase, line.side, Some(unit))
+            })
+            .collect()
+    };
+    let (register_wh, interval_wh) = (reading.sample.register_wh, reading.interval_wh);
+    let reactive_wh = |outlet_wh| reading.grid.reactive(reading.grid.energy_wh(outlet_wh));
     match measurand {
-        Measurand::EnergyActiveImportRegister => total(
-            format!("{:.0}", reading.sample.register_wh),
-            UnitOfMeasure::Wh,
-        ),
+        Measurand::EnergyActiveImportRegister => {
+            at(outlet, register_wh, 0, Some(UnitOfMeasure::Wh))
+        }
         Measurand::EnergyActiveImportInterval => {
-            total(format!("{:.0}", reading.interval_wh), UnitOfMeasure::Wh)
+            at(outlet, interval_wh, 0, Some(UnitOfMeasure::Wh))
+        }
+        Measurand::EnergyActiveExportRegister | Measurand::EnergyActiveExportInterval => {
+            at(outlet, 0.0, 0, Some(UnitOfMeasure::Wh))
+        }
+        Measurand::EnergyReactiveImportRegister => {
+            at(grid, reactive_wh(register_wh), 0, Some(UnitOfMeasure::Varh))
+        }
+        Measurand::EnergyReactiveImportInterval => {
+            at(grid, reactive_wh(interval_wh), 0, Some(UnitOfMeasure::Varh))
+        }
+        Measurand::EnergyReactiveExportRegister | Measurand::EnergyReactiveExportInterval => {
+            at(grid, 0.0, 0, Some(UnitOfMeasure::Varh))
         }
         Measurand::PowerActiveImport => [Side::Outlet, Side::Inlet]
             .into_iter()
-            .filter_map(|side| {
-                let watts = electrical::power_w(&reading.lines, side)?;
-                Some(value(format!("{watts:.0}"), None, side, UnitOfMeasure::W))
-            })
+            .filter_map(|side| electrical::power_w(&reading.lines, side).map(|watts| (side, watts)))
+            .flat_map(|(side, watts)| at(side, watts, 0, Some(UnitOfMeasure::W)))
             .collect(),
-        Measurand::PowerOffered => total(format!("{:.0}", reading.offered_w), UnitOfMeasure::W),
-        Measurand::CurrentOffered => total(format!("{:.1}", reading.offered_a), UnitOfMeasure::A),
-        Measurand::CurrentImport => lines
-            .map(|line| {
-                let phase = line.phase.map(|phase| LINES[phase].0);
-                let amps = format!("{:.1}", line.current_a);
-                value(amps, phase, line.side, UnitOfMeasure::A)
-            })
-            .collect(),
-        Measurand::Voltage => lines
-            .map(|line| {
-                let phase = line.phase.map(|phase| LINES[phase].1);
-                let volts = format!("{:.1}", line.voltage_v);
-                value(volts, phase, line.side, UnitOfMeasure::V)
-            })
-            .collect(),
-        Measurand::SoC => reading
-            .soc
-            .map(|soc| {
-                value(
-                    format!("{:.1}", soc * 100.0),
-                    None,
-                    Side::Outlet,
-                    UnitOfMeasure::Percent,
-                )
-            })
-            .into_iter()
-            .collect(),
-        _ => Vec::new(),
+        Measurand::PowerActiveExport => at(outlet, 0.0, 0, Some(UnitOfMeasure::W)),
+        Measurand::PowerReactiveImport => {
+            let var = reading.grid.reactive(reading.grid.active_w);
+            at(grid, var, 0, Some(UnitOfMeasure::Var))
+        }
+        Measurand::PowerReactiveExport => at(grid, 0.0, 0, Some(UnitOfMeasure::Var)),
+        Measurand::PowerFactor => at(grid, reading.grid.power_factor, 2, None),
+        Measurand::Frequency => at(grid, reading.grid.frequency_hz, 2, None),
+        Measurand::PowerOffered => at(outlet, reading.offered_w, 0, Some(UnitOfMeasure::W)),
+        Measurand::CurrentOffered => at(outlet, reading.offered_a, 1, Some(UnitOfMeasure::A)),
+        Measurand::CurrentImport => per_line(line_phase, |line| line.current_a, UnitOfMeasure::A),
+        Measurand::CurrentExport => per_line(line_phase, |_| 0.0, UnitOfMeasure::A),
+        Measurand::Voltage => per_line(neutral_phase, |line| line.voltage_v, UnitOfMeasure::V),
+        Measurand::Temperature => body(reading.temperature_c, 1, Some(UnitOfMeasure::Celsius)),
+        Measurand::Rpm => body(reading.fan_rpm, 0, None),
+        Measurand::SoC => reading.soc.map_or(Vec::new(), |soc| {
+            at(outlet, soc * 100.0, 1, Some(UnitOfMeasure::Percent))
+        }),
     }
+}
+
+fn line_phase(phase: usize) -> Phase {
+    LINES[phase].0
+}
+
+fn neutral_phase(phase: usize) -> Phase {
+    LINES[phase].1
 }
 
 fn location(side: Side) -> Location {

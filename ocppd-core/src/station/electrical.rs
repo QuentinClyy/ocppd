@@ -5,6 +5,11 @@ use serde::Serialize;
 
 const VOLTAGE_NOISE: f64 = 0.005;
 const CURRENT_NOISE: f64 = 0.01;
+const FREQUENCY_HZ: f64 = 50.0;
+const FREQUENCY_NOISE: f64 = 0.001;
+const POWER_FACTOR: f64 = 0.99;
+pub(super) const QUANTITIES_PER_CONNECTOR: usize = 16;
+const FREQUENCY_QUANTITY: usize = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Side {
@@ -29,6 +34,44 @@ pub struct Meter {
     pub soc: f64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Grid {
+    pub side: Side,
+    pub frequency_hz: f64,
+    pub power_factor: f64,
+    pub active_w: f64,
+    efficiency: f64,
+}
+
+impl Grid {
+    pub fn energy_wh(&self, outlet_wh: f64) -> f64 {
+        outlet_wh / self.efficiency
+    }
+
+    pub fn reactive(&self, active: f64) -> f64 {
+        active * (1.0 / self.power_factor.powi(2) - 1.0).sqrt()
+    }
+
+    pub fn apparent(&self, active: f64) -> f64 {
+        active / self.power_factor
+    }
+}
+
+pub fn grid(station: &Station, index: usize, lines: &[Line], now: u64) -> Grid {
+    let (side, efficiency) = match station.connectors[index].current {
+        Current::Ac => (Side::Outlet, 1.0),
+        Current::Dc => (Side::Inlet, DC_EFFICIENCY),
+    };
+    let quantity = QUANTITIES_PER_CONNECTOR * index + FREQUENCY_QUANTITY;
+    Grid {
+        side,
+        frequency_hz: noisy(station, now, quantity, FREQUENCY_NOISE, FREQUENCY_HZ),
+        power_factor: POWER_FACTOR,
+        active_w: power_w(lines, side).unwrap_or(0.0),
+        efficiency,
+    }
+}
+
 pub fn meter(sample: &Sample, lines: &[Line]) -> Meter {
     Meter {
         register_wh: sample.register_wh,
@@ -44,7 +87,7 @@ pub fn lines(station: &Station, index: usize, sample: &Sample, now: u64) -> Vec<
         Current::Ac => ac_lines(station, index, sample),
         Current::Dc => dc_lines(station, sample),
     };
-    let first = 16 * index;
+    let first = QUANTITIES_PER_CONNECTOR * index;
     let measured = exact
         .into_iter()
         .enumerate()
@@ -137,7 +180,13 @@ fn dc_lines(station: &Station, sample: &Sample) -> Vec<Line> {
     std::iter::once(outlet).chain(inlet).collect()
 }
 
-fn noisy(station: &Station, now: u64, quantity: usize, amplitude: f64, value: f64) -> f64 {
+pub(super) fn noisy(
+    station: &Station,
+    now: u64,
+    quantity: usize,
+    amplitude: f64,
+    value: f64,
+) -> f64 {
     if !station.jitter {
         return value;
     }
