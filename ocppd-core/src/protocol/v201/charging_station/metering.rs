@@ -50,9 +50,11 @@ impl ChargingStation {
             self.next_aligned = None;
             return;
         };
-        let next = *self
-            .next_aligned
-            .get_or_insert(now - now % interval + interval);
+        let Some(next) = self.next_aligned else {
+            self.restart_aligned(now);
+            self.next_aligned = Some(now - now % interval + interval);
+            return;
+        };
         if now < next {
             return;
         }
@@ -102,6 +104,15 @@ impl ChargingStation {
                 }
             }
         }
+    }
+
+    fn restart_aligned(&mut self, now: u64) {
+        for index in 0..self.station.connectors.len() {
+            self.aligned_wh[index] = self.station.connectors[index].sample(now).register_wh;
+        }
+        self.main_aligned_wh = electrical::main_meter(&self.station, now)
+            .sample
+            .register_wh;
     }
 
     pub(super) fn meter_value(

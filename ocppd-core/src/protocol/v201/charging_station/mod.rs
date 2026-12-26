@@ -28,7 +28,6 @@ use crate::protocol::v201::messages::provisioning::boot::{
     BootNotificationRequest, BootReason, ChargingStationInfo,
 };
 use crate::station::Station;
-use crate::station::electrical;
 use crate::wire::ci_string::{CiString, TooLong};
 
 use crate::wire::outbox::Outbox;
@@ -105,12 +104,6 @@ impl ChargingStation {
             reason: BootReason::PowerUp,
         };
         let connectors = station.connectors.len();
-        let aligned_wh = station
-            .connectors
-            .iter()
-            .map(|connector| connector.register_wh)
-            .collect();
-        let main_aligned_wh = electrical::main_meter(&station, 0).sample.register_wh;
         let device_model = DeviceModel::new(table::entries(&station)?);
         Ok(ChargingStation {
             station,
@@ -133,8 +126,8 @@ impl ChargingStation {
             held_offline: false,
             startup_reported: false,
             next_aligned: None,
-            aligned_wh,
-            main_aligned_wh,
+            aligned_wh: vec![0.0; connectors],
+            main_aligned_wh: 0.0,
             boot_request,
             registration: Registration::Offline,
             network: NetworkProfiles::default(),
@@ -222,6 +215,8 @@ impl ChargingStation {
         if self.is_accepted() {
             self.report_statuses(&mut out, now);
             self.aligned_tick(&mut out, now);
+        } else {
+            self.next_aligned = None;
         }
         self.apply_limits(&mut out, now);
         self.current_start_tick(&mut out, now);
