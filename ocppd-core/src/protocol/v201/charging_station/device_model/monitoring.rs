@@ -6,7 +6,7 @@ use crate::protocol::v201::charging_station::diagnostics::monitoring::{
 };
 use crate::protocol::v201::messages::provisioning::report::{DataType, Mutability};
 
-pub fn rows() -> Vec<Row<'static>> {
+pub fn rows() -> Vec<Row> {
     use DataType::{Boolean, Integer, OptionList};
     use Mutability::{ReadOnly, ReadWrite};
     let items = ITEMS_PER_MONITORING.to_string();

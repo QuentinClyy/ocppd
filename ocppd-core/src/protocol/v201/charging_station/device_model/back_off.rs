@@ -5,7 +5,7 @@ use crate::protocol::v201::charging_station::provisioning::back_off::{
 };
 use crate::protocol::v201::messages::provisioning::report::{DataType, Mutability};
 
-pub fn rows() -> Vec<Row<'static>> {
+pub fn rows() -> Vec<Row> {
     use DataType::Integer;
     use Mutability::ReadWrite;
     vec![

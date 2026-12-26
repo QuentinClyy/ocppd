@@ -10,7 +10,7 @@ use crate::protocol::v201::messages::provisioning::report::{DataType, Mutability
 
 const PASSWORD_LENGTH: (f64, f64) = (16.0, 40.0);
 
-pub fn rows() -> Vec<Row<'static>> {
+pub fn rows() -> Vec<Row> {
     use DataType::{Boolean, Integer};
     use Mutability::{ReadOnly, ReadWrite, WriteOnly};
     let (shortest, longest) = PASSWORD_LENGTH;

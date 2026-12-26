@@ -5,7 +5,7 @@ use crate::protocol::v201::messages::provisioning::report::{DataType, Mutability
 use crate::station::Station;
 use crate::station::charge::Current;
 
-pub fn rows(station: &Station) -> Vec<Row<'_>> {
+pub fn rows(station: &Station) -> Vec<Row> {
     use DataType::{Boolean, Decimal, Integer, OptionList};
     use Mutability::ReadOnly;
     let phases = station.phases.to_string();

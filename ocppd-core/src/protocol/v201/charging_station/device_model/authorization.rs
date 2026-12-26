@@ -9,7 +9,7 @@ use crate::protocol::v201::charging_station::local_auth::{
 };
 use crate::protocol::v201::messages::provisioning::report::{DataType, Mutability};
 
-pub fn rows() -> Vec<Row<'static>> {
+pub fn rows() -> Vec<Row> {
     use DataType::{Boolean, Integer};
     use Mutability::{ReadOnly, ReadWrite};
     let per_message = ITEMS_PER_MESSAGE.to_string();

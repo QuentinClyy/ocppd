@@ -4,7 +4,7 @@ use crate::protocol::v201::charging_station::tariff_cost::{
 };
 use crate::protocol::v201::messages::provisioning::report::{DataType, Mutability};
 
-pub fn rows() -> Vec<Row<'static>> {
+pub fn rows() -> Vec<Row> {
     use DataType::Boolean;
     use Mutability::{ReadOnly, ReadWrite};
     let text = DataType::String;
