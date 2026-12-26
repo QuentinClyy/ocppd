@@ -214,7 +214,7 @@ pub fn entries(station: &Station) -> Result<Vec<Entry>, TooLong> {
             ReadWrite,
             MemberList,
         )
-        .values(&measurands),
+        .values(measurands),
         row(
             SAMPLED_DATA_CTRLR,
             "TxUpdatedMeasurands",
@@ -222,7 +222,7 @@ pub fn entries(station: &Station) -> Result<Vec<Entry>, TooLong> {
             ReadWrite,
             MemberList,
         )
-        .values(&measurands),
+        .values(measurands),
         row(
             SAMPLED_DATA_CTRLR,
             "TxUpdatedInterval",
@@ -239,7 +239,7 @@ pub fn entries(station: &Station) -> Result<Vec<Entry>, TooLong> {
             ReadWrite,
             MemberList,
         )
-        .values(&measurands),
+        .values(measurands),
         row(
             SAMPLED_DATA_CTRLR,
             "TxEndedInterval",
@@ -256,7 +256,7 @@ pub fn entries(station: &Station) -> Result<Vec<Entry>, TooLong> {
             ReadWrite,
             MemberList,
         )
-        .values(&measurands),
+        .values(measurands),
         row(ALIGNED_DATA_CTRLR, "Interval", "0", ReadWrite, Integer)
             .unit("s")
             .min(0.0),
@@ -267,7 +267,7 @@ pub fn entries(station: &Station) -> Result<Vec<Entry>, TooLong> {
             ReadWrite,
             MemberList,
         )
-        .values(&measurands),
+        .values(measurands),
         row(
             ALIGNED_DATA_CTRLR,
             "TxEndedInterval",
