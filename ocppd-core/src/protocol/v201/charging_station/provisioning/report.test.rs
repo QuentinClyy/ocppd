@@ -18,10 +18,11 @@ fn given_booted_station_when_full_inventory_asked_then_every_variable_reported_w
 
     let reports = reports(&run);
     assert_eq!(status, "Accepted", "FR.01");
-    assert_eq!(reports.len(), 1);
-    assert_eq!(reports[0]["requestId"], 7, "FR.04");
-    assert_eq!(reports[0]["seqNo"], 0, "FR.10");
-    assert_eq!(reports[0]["tbc"], false);
+    for (seq_no, report) in reports.iter().enumerate() {
+        assert_eq!(report["requestId"], 7, "FR.04");
+        assert_eq!(report["seqNo"], seq_no, "FR.10");
+        assert_eq!(report["tbc"], seq_no + 1 < reports.len());
+    }
     let all = variables(&reports);
     for required in [
         "OCPPCommCtrlr.HeartbeatInterval",

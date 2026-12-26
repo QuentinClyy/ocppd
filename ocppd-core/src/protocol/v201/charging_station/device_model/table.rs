@@ -2,7 +2,7 @@ use super::Entry;
 use super::row::{Row, row};
 use crate::protocol::shared::ping::{DEFAULT_PING_SECONDS, WEB_SOCKET_PING_INTERVAL};
 use crate::protocol::v201::charging_station::metering::{
-    ALIGNED_DATA_CTRLR, SAMPLED_DATA_CTRLR, measurands,
+    ALIGNED_DATA_CTRLR, SAMPLED_DATA_CTRLR, SEND_DURING_IDLE, measurands,
 };
 use crate::protocol::v201::charging_station::provisioning::network_profile::{
     ACTIVE_NETWORK_PROFILE, NETWORK_CONFIGURATION_PRIORITY, NETWORK_PROFILE_CONNECTION_ATTEMPTS,
@@ -277,6 +277,13 @@ pub fn entries(station: &Station) -> Result<Vec<Entry>, TooLong> {
         )
         .unit("s")
         .min(0.0),
+        row(
+            ALIGNED_DATA_CTRLR,
+            SEND_DURING_IDLE,
+            "false",
+            ReadWrite,
+            Boolean,
+        ),
     ];
     rows.extend(super::authorization::rows());
     rows.extend(super::back_off::rows());
