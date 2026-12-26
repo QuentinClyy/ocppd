@@ -1,3 +1,4 @@
+use super::measurands;
 use crate::api::io::Input;
 use crate::fixtures::v201::metering::{charging, configure, sent, tick, unplug};
 use crate::fixtures::v201::station::{MINUTE, Run, station};
@@ -67,7 +68,7 @@ fn given_booted_station_when_unsupported_measurand_configured_then_refused() {
 
     let accepted = run
         .station
-        .configure("SampledDataCtrlr.TxUpdatedMeasurands", "Frequency");
+        .configure("SampledDataCtrlr.TxUpdatedMeasurands", "RPM");
 
     assert!(!accepted);
 }
@@ -205,4 +206,97 @@ fn given_dc_station_when_precharging_then_suspended_ev_until_the_current_starts(
     assert_eq!(started["transactionInfo"]["chargingState"], "Charging");
     assert_eq!(started["triggerReason"], "ChargingStateChanged");
     assert_ne!(run.station.next_deadline(), Some(5_001));
+}
+
+fn sampled_with(current: Current, measurands: &str) -> Value {
+    let mut run = Run::accepted(86_400);
+    run.station.station.connectors[0].current = current;
+    configure(
+        &mut run,
+        &[("SampledDataCtrlr.TxUpdatedMeasurands", measurands)],
+    );
+    charging(&mut run, 0);
+    let sampled = run.station.meter_value(
+        MINUTE,
+        0,
+        ("SampledDataCtrlr", "TxUpdatedMeasurands"),
+        ReadingContext::SamplePeriodic,
+    );
+    json!(sampled.unwrap())["sampledValue"].clone()
+}
+
+fn reported(sampled: &Value, measurand: &str) -> Vec<Value> {
+    let all = sampled.as_array().unwrap().iter();
+    all.filter(|value| value["measurand"] == measurand)
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn given_every_ac_measurand_configured_when_sampled_then_each_is_reported() {
+    let supported = measurands(Current::Ac);
+
+    let sampled = sampled_with(Current::Ac, &supported);
+
+    let missing: Vec<_> = supported
+        .split(',')
+        .filter(|measurand| reported(&sampled, measurand).is_empty())
+        .collect();
+    assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn given_charging_dc_ev_when_grid_measurands_sampled_then_read_at_the_inlet_with_frequency_in_hz() {
+    let sampled = sampled_with(Current::Dc, "Power.Factor,Frequency,Energy.Apparent.Import");
+
+    let read = |measurand| reported(&sampled, measurand)[0].clone();
+
+    let (factor, frequency, apparent) = (
+        read("Power.Factor"),
+        read("Frequency"),
+        read("Energy.Apparent.Import"),
+    );
+    assert_eq!(factor["value"], 0.99);
+    assert!(factor.get("unitOfMeasure").is_none());
+    assert_eq!(frequency["value"], 50.0);
+    assert_eq!(frequency["unitOfMeasure"]["unit"], "Hz");
+    assert_eq!(apparent["unitOfMeasure"]["unit"], "VAh");
+    for value in [factor, frequency, apparent] {
+        assert_eq!(value["location"], "Inlet");
+    }
+}
+
+#[test]
+fn given_two_periodic_samples_when_the_energy_interval_is_read_then_each_counts_only_its_own_minute()
+ {
+    let mut run = Run::accepted(86_400);
+    let both = "Energy.Active.Import.Register,Energy.Active.Import.Interval";
+    configure(&mut run, &[("SampledDataCtrlr.TxUpdatedMeasurands", both)]);
+    charging(&mut run, 0);
+
+    for now in [MINUTE, 2 * MINUTE] {
+        tick(&mut run, now);
+    }
+
+    let readings: Vec<(f64, f64)> = sent(&run, "TransactionEvent")
+        .iter()
+        .filter(|event| event["triggerReason"] == "MeterValuePeriodic")
+        .map(|event| {
+            let values = &event["meterValue"][0]["sampledValue"];
+            (
+                values[0]["value"].as_f64().unwrap(),
+                values[1]["value"].as_f64().unwrap(),
+            )
+        })
+        .collect();
+    let [
+        (first_register, first_interval),
+        (second_register, second_interval),
+    ] = readings[..]
+    else {
+        panic!("{readings:?}");
+    };
+    assert!(first_interval > 0.0);
+    assert_eq!(first_interval, first_register);
+    assert!((second_interval - (second_register - first_register)).abs() <= 1.0);
 }

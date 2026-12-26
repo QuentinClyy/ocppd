@@ -49,10 +49,16 @@ pub struct Transaction {
     pub stop_reason: Option<StoppedReason>,
     pub started: u64,
     reached: Vec<TxPoint>,
-    last_periodic: u64,
-    last_ended_sample: u64,
-    last_clock_sample: u64,
+    periodic: Mark,
+    ended_sample: Mark,
+    clock_sample: Mark,
     ended_samples: Vec<MeterValue>,
+}
+
+#[derive(Clone, Copy)]
+struct Mark {
+    at: u64,
+    wh: f64,
 }
 
 impl ChargingStation {
@@ -70,6 +76,10 @@ impl ChargingStation {
         let valid = self.valid_points(now, index);
         let state = self.charging_state(now, index);
         let Some(transaction) = &mut self.sessions[index].transaction else {
+            let mark = Mark {
+                at: now,
+                wh: self.station.connectors[index].sample(now).register_wh,
+            };
             let start_points = self.points(TX_START_POINT);
             let mut reached = start_points.iter().filter(|point| valid.contains(point));
             let starts = reached.clone().next().is_some() && self.operative(index);
@@ -83,9 +93,9 @@ impl ChargingStation {
                     stop_reason: None,
                     started: now,
                     reached: valid,
-                    last_periodic: now,
-                    last_ended_sample: now,
-                    last_clock_sample: now,
+                    periodic: mark,
+                    ended_sample: mark,
+                    clock_sample: mark,
                     ended_samples: self.ended_sample(now, index, false),
                 });
                 self.attach_remote_profile(out, now, index);

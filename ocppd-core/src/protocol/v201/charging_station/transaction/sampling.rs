@@ -1,7 +1,8 @@
+use super::Mark;
 use crate::api::io::Output;
 use crate::protocol::v201::charging_station::ChargingStation;
 use crate::protocol::v201::charging_station::metering::{
-    ALIGNED_DATA_CTRLR, SAMPLED_DATA_CTRLR, TX_ENDED_MEASURANDS,
+    ALIGNED_DATA_CTRLR, MEASURANDS_VARIABLE, SAMPLED_DATA_CTRLR, TX_ENDED_MEASURANDS,
 };
 use crate::protocol::v201::event::EventKind;
 use crate::protocol::v201::messages::datatypes::meter_value::{MeterValue, ReadingContext};
@@ -51,16 +52,20 @@ impl ChargingStation {
             return;
         };
         let clock_due =
-            clock.is_some_and(|interval| now / interval > transaction.last_clock_sample / interval);
+            clock.is_some_and(|interval| now / interval > transaction.clock_sample.at / interval);
         let periodic_due =
-            updated.is_some_and(|interval| now >= transaction.last_periodic + interval);
+            updated.is_some_and(|interval| now >= transaction.periodic.at + interval);
         let sample_due =
-            ended.is_some_and(|interval| now >= transaction.last_ended_sample + interval);
+            ended.is_some_and(|interval| now >= transaction.ended_sample.at + interval);
+        let mark = Mark {
+            at: now,
+            wh: self.station.connectors[index].sample(now).register_wh,
+        };
         if periodic_due {
             let measurands = (SAMPLED_DATA_CTRLR, TX_UPDATED_MEASURANDS);
             let periodic = self.meter_value(now, index, measurands, ReadingContext::SamplePeriodic);
             if let Some(transaction) = &mut self.sessions[index].transaction {
-                transaction.last_periodic = now;
+                transaction.periodic = mark;
             }
             let updated = TransactionEventType::Updated;
             let trigger = TriggerReason::MeterValuePeriodic;
@@ -84,7 +89,7 @@ impl ChargingStation {
             let measurands = (SAMPLED_DATA_CTRLR, TX_ENDED_MEASURANDS);
             let sample = self.meter_value(now, index, measurands, ReadingContext::SamplePeriodic);
             if let Some(transaction) = &mut self.sessions[index].transaction {
-                transaction.last_ended_sample = now;
+                transaction.ended_sample = mark;
                 transaction.ended_samples.extend(sample);
             }
         }
@@ -92,10 +97,26 @@ impl ChargingStation {
             let measurands = (ALIGNED_DATA_CTRLR, TX_ENDED_MEASURANDS);
             let sample = self.meter_value(now, index, measurands, ReadingContext::SampleClock);
             if let Some(transaction) = &mut self.sessions[index].transaction {
-                transaction.last_clock_sample = now;
+                transaction.clock_sample = mark;
                 transaction.ended_samples.extend(sample);
             }
         }
+    }
+
+    pub(in crate::protocol::v201::charging_station) fn interval_from(
+        &self,
+        index: usize,
+        measurands: (&str, &str),
+    ) -> Option<f64> {
+        let transaction = self.sessions[index].transaction.as_ref();
+        let mark = match measurands {
+            (SAMPLED_DATA_CTRLR, TX_UPDATED_MEASURANDS) => transaction.map(|tx| tx.periodic),
+            (SAMPLED_DATA_CTRLR, TX_ENDED_MEASURANDS) => transaction.map(|tx| tx.ended_sample),
+            (ALIGNED_DATA_CTRLR, TX_ENDED_MEASURANDS) => transaction.map(|tx| tx.clock_sample),
+            (ALIGNED_DATA_CTRLR, MEASURANDS_VARIABLE) => return Some(self.aligned_wh[index]),
+            _ => None,
+        };
+        mark.map(|mark| mark.wh)
     }
 
     pub(in crate::protocol::v201::charging_station) fn sampling_deadline(&self) -> Option<u64> {
@@ -106,10 +127,10 @@ impl ChargingStation {
             .iter()
             .filter_map(|session| session.transaction.as_ref())
             .flat_map(|transaction| {
-                let periodic = updated.map(|interval| transaction.last_periodic + interval);
-                let sample = ended.map(|interval| transaction.last_ended_sample + interval);
+                let periodic = updated.map(|interval| transaction.periodic.at + interval);
+                let sample = ended.map(|interval| transaction.ended_sample.at + interval);
                 let boundary =
-                    clock.map(|interval| (transaction.last_clock_sample / interval + 1) * interval);
+                    clock.map(|interval| (transaction.clock_sample.at / interval + 1) * interval);
                 periodic.into_iter().chain(sample).chain(boundary)
             })
             .min()
