@@ -195,11 +195,7 @@ fn given_charging_ac_ev_when_sampled_then_the_meter_sample_carries_the_outlet_vo
     csms.input(MINUTE, Input::Tick);
 
     let electrical = csms.events.iter().find_map(|kind| match kind {
-        EventKind::MeterSample {
-            voltage_v,
-            current_import_a,
-            ..
-        } => Some((*voltage_v, *current_import_a)),
+        EventKind::MeterSample { meter, .. } => Some((meter.voltage_v, meter.current_import_a)),
         _ => None,
     });
     let (voltage_v, current_import_a) = electrical.unwrap();

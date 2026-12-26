@@ -73,14 +73,10 @@ impl ChargingStation {
                 periodic.into_iter().collect(),
             );
             let sample = self.station.connectors[index].sample(now);
-            let outlet = electrical::lines(&self.station, index, &sample, now)[0];
+            let lines = electrical::lines(&self.station, index, &sample, now);
             let kind = EventKind::MeterSample {
                 evse: index as u32 + 1,
-                register_wh: sample.register_wh,
-                power_w: sample.power_w,
-                voltage_v: outlet.voltage_v,
-                current_import_a: outlet.current_a,
-                soc: sample.soc,
+                meter: electrical::meter(&sample, &lines),
             };
             self.emit(out, now, kind);
         }

@@ -8,6 +8,7 @@ use crate::protocol::v201::messages::provisioning::boot::RegistrationStatus;
 use crate::protocol::v201::messages::provisioning::reset::ResetType;
 use crate::protocol::v201::messages::security::certificates::InstallCertificateUse;
 use crate::protocol::v201::messages::transaction::{TransactionEventType, TriggerReason};
+use crate::station::electrical::Meter;
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -43,11 +44,8 @@ pub enum EventKind {
     },
     MeterSample {
         evse: u32,
-        register_wh: f64,
-        power_w: f64,
-        voltage_v: f64,
-        current_import_a: f64,
-        soc: f64,
+        #[serde(flatten)]
+        meter: Meter,
     },
     RemoteStart {
         evse: u32,

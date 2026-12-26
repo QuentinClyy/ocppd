@@ -8,6 +8,7 @@ use crate::protocol::v16::messages::security::certificates::CertificateUse;
 use crate::protocol::v16::messages::security::log::UploadLogStatus;
 use crate::protocol::v16::messages::security::signed_firmware::SignedFirmwareStatus;
 use crate::protocol::v16::messages::transaction::Reason;
+use crate::station::electrical::Meter;
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -38,11 +39,8 @@ pub enum EventKind {
     },
     MeterSample {
         connector: u32,
-        register_wh: f64,
-        power_w: f64,
-        voltage_v: f64,
-        current_import_a: f64,
-        soc: f64,
+        #[serde(flatten)]
+        meter: Meter,
     },
     ConfigurationChanged {
         key: String,

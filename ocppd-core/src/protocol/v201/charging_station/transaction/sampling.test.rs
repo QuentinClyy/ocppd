@@ -63,9 +63,7 @@ fn given_charging_ev_when_the_sample_interval_passes_then_a_meter_sample_with_po
         .events
         .iter()
         .filter_map(|kind| match kind {
-            EventKind::MeterSample {
-                evse, power_w, soc, ..
-            } => Some((*evse, *power_w, *soc)),
+            EventKind::MeterSample { evse, meter } => Some((*evse, meter.power_w, meter.soc)),
             _ => None,
         })
         .collect();
@@ -185,11 +183,7 @@ fn given_charging_ac_ev_when_sampled_then_the_meter_sample_carries_the_outlet_vo
     tick(&mut run, MINUTE);
 
     let electrical = run.events.iter().find_map(|kind| match kind {
-        EventKind::MeterSample {
-            voltage_v,
-            current_import_a,
-            ..
-        } => Some((*voltage_v, *current_import_a)),
+        EventKind::MeterSample { meter, .. } => Some((meter.voltage_v, meter.current_import_a)),
         _ => None,
     });
     let (voltage_v, current_import_a) = electrical.unwrap();
