@@ -394,7 +394,11 @@ fn given_dc_station_when_soc_measurand_configured_then_accepted() {
 fn given_dc_station_when_created_then_soc_is_sampled_by_default() {
     let configuration = Configuration::new(1, Current::Dc).unwrap();
 
-    assert!(configuration.measurands().contains(&Measurand::SoC));
+    assert!(
+        configuration
+            .measurands("MeterValuesSampledData")
+            .contains(&Measurand::SoC)
+    );
 }
 
 #[test]

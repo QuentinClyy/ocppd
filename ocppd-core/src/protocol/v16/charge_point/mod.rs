@@ -19,6 +19,7 @@ use crate::api::setting::Setting;
 use crate::protocol::shared::file_transfer::FailingTransfers;
 use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::availability::ChargePointStatus;
+use crate::protocol::v16::messages::datatypes::meter_value::MeterValue;
 use crate::protocol::v16::messages::provisioning::boot::BootNotificationRequest;
 use crate::protocol::v16::messages::remote_control::ResetType;
 use crate::station::Station;
@@ -78,6 +79,9 @@ pub struct ChargePoint {
     certificate_refusal_reported: bool,
     failing: FailingTransfers,
     next_ping: Option<u64>,
+    next_aligned: Option<u64>,
+    aligned_wh: Vec<f64>,
+    stop_data: Vec<Vec<MeterValue>>,
 }
 
 impl ChargePoint {
@@ -94,6 +98,11 @@ impl ChargePoint {
             meter_serial_number: None,
         };
         let connectors = station.connectors.len();
+        let aligned_wh = station
+            .connectors
+            .iter()
+            .map(|connector| connector.register_wh)
+            .collect();
         let configuration = Configuration::new(connectors, station.current())?;
         Ok(ChargePoint {
             station,
@@ -129,6 +138,9 @@ impl ChargePoint {
             certificate_refusal_reported: false,
             failing: FailingTransfers::default(),
             next_ping: None,
+            next_aligned: None,
+            aligned_wh,
+            stop_data: vec![Vec::new(); connectors],
         })
     }
 
@@ -153,6 +165,7 @@ impl ChargePoint {
             self.uploading_until,
             self.log_upload_deadline(),
             self.ping_deadline(),
+            self.next_aligned,
         ]
         .into_iter()
         .flatten()
@@ -198,6 +211,7 @@ impl ChargePoint {
         self.ping_tick(&mut out, now);
         if self.is_accepted() {
             self.report_statuses(&mut out, now);
+            self.aligned_tick(now);
         }
         self.advance_firmware(&mut out, now);
         self.advance_diagnostics(&mut out, now);

@@ -14,6 +14,7 @@ pub const AUTHORIZATION_KEY: &str = "AuthorizationKey";
 pub const AUTHORIZE_REMOTE_TX_REQUESTS: &str = "AuthorizeRemoteTxRequests";
 pub const CERTIFICATE_STORE_MAX_LENGTH: &str = "CertificateStoreMaxLength";
 pub const CHARGE_PROFILE_MAX_STACK_LEVEL: &str = "ChargeProfileMaxStackLevel";
+pub const CLOCK_ALIGNED_DATA_INTERVAL: &str = "ClockAlignedDataInterval";
 pub const CHARGING_SCHEDULE_MAX_PERIODS: &str = "ChargingScheduleMaxPeriods";
 pub const CONNECTION_TIME_OUT: &str = "ConnectionTimeOut";
 pub const CPO_NAME: &str = "CpoName";
@@ -24,9 +25,12 @@ pub const LOCAL_AUTH_LIST_MAX_LENGTH: &str = "LocalAuthListMaxLength";
 pub const LOCAL_PRE_AUTHORIZE: &str = "LocalPreAuthorize";
 pub const MAX_CHARGING_PROFILES_INSTALLED: &str = "MaxChargingProfilesInstalled";
 pub const METER_VALUE_SAMPLE_INTERVAL: &str = "MeterValueSampleInterval";
+pub const METER_VALUES_ALIGNED_DATA: &str = "MeterValuesAlignedData";
 pub const METER_VALUES_SAMPLED_DATA: &str = "MeterValuesSampledData";
 pub const SECURITY_PROFILE: &str = "SecurityProfile";
 pub const SEND_LOCAL_LIST_MAX_LENGTH: &str = "SendLocalListMaxLength";
+pub const STOP_TXN_ALIGNED_DATA: &str = "StopTxnAlignedData";
+pub const STOP_TXN_SAMPLED_DATA: &str = "StopTxnSampledData";
 pub const TRANSACTION_MESSAGE_ATTEMPTS: &str = "TransactionMessageAttempts";
 pub const TRANSACTION_MESSAGE_RETRY_INTERVAL: &str = "TransactionMessageRetryInterval";
 
@@ -144,7 +148,7 @@ impl Configuration {
                 "24",
                 Access::ReadOnly(Shape::Integer),
             ),
-            ("ClockAlignedDataInterval", "0", Access::CurrentValueOnly),
+            (CLOCK_ALIGNED_DATA_INTERVAL, "0", Access::Integer),
             (CONNECTION_TIME_OUT, "60", Access::Integer),
             ("ConnectorPhaseRotation", "1.RST", Access::CurrentValueOnly),
             (
@@ -172,7 +176,7 @@ impl Configuration {
                 "20",
                 Access::ReadOnly(Shape::Integer),
             ),
-            ("MeterValuesAlignedData", "", Access::CurrentValueOnly),
+            (METER_VALUES_ALIGNED_DATA, "", Access::Measurands(supported)),
             (
                 "MeterValuesAlignedDataMaxLength",
                 &measurand_count,
@@ -216,13 +220,13 @@ impl Configuration {
                 "true",
                 Access::CurrentValueOnly,
             ),
-            ("StopTxnAlignedData", "", Access::CurrentValueOnly),
+            (STOP_TXN_ALIGNED_DATA, "", Access::Measurands(supported)),
             (
                 "StopTxnAlignedDataMaxLength",
                 &measurand_count,
                 Access::ReadOnly(Shape::Integer),
             ),
-            ("StopTxnSampledData", "", Access::CurrentValueOnly),
+            (STOP_TXN_SAMPLED_DATA, "", Access::Measurands(supported)),
             (
                 "StopTxnSampledDataMaxLength",
                 &measurand_count,
@@ -377,8 +381,8 @@ impl Configuration {
         self.find(name)?.value.as_str().parse().ok()
     }
 
-    pub fn measurands(&self) -> Vec<Measurand> {
-        self.find(METER_VALUES_SAMPLED_DATA)
+    pub fn measurands(&self, name: &str) -> Vec<Measurand> {
+        self.find(name)
             .and_then(|key| match key.access {
                 Access::Measurands(supported) => measurands(key.value.as_str(), supported),
                 _ => None,
