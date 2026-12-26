@@ -74,6 +74,7 @@ pub struct ChargingStation {
     held_offline: bool,
     startup_reported: bool,
     next_aligned: Option<u64>,
+    aligned_wh: Vec<f64>,
     boot_request: BootNotificationRequest,
     registration: Registration,
     network: NetworkProfiles,
@@ -102,6 +103,11 @@ impl ChargingStation {
             reason: BootReason::PowerUp,
         };
         let connectors = station.connectors.len();
+        let aligned_wh = station
+            .connectors
+            .iter()
+            .map(|connector| connector.register_wh)
+            .collect();
         let device_model = DeviceModel::new(table::entries(&station)?);
         Ok(ChargingStation {
             station,
@@ -124,6 +130,7 @@ impl ChargingStation {
             held_offline: false,
             startup_reported: false,
             next_aligned: None,
+            aligned_wh,
             boot_request,
             registration: Registration::Offline,
             network: NetworkProfiles::default(),
