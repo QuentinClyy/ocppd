@@ -11,6 +11,9 @@ func Test_given_a_selected_connector_when_x_and_a_letter_then_its_command_is_sen
 		"f": `{"command":"fault","connector":2,"station":"CP1"}`,
 		"c": `{"command":"clear_fault","connector":2,"station":"CP1"}`,
 		"l": `{"command":"lock_failure","connector":2,"station":"CP1"}`,
+		"U": `{"command":"unplug_ev","connector":2,"station":"CP1"}`,
+		"e": `{"command":"suspend_ev","connector":2,"station":"CP1"}`,
+		"r": `{"command":"resume_ev","connector":2,"station":"CP1"}`,
 		"o": `{"command":"disconnect","station":"CP1"}`,
 		"x": `{"command":"power_cut","station":"CP1"}`,
 		"F": `{"command":"fault","connector":0,"station":"CP1"}`,
@@ -239,6 +242,24 @@ func Test_given_the_keys_then_the_action_letters_are_listed_but_not_in_the_bar(t
 		bar := press(m, "esc").bar()
 		if !strings.Contains(text, "take offline / bring online") || strings.Contains(bar, "offline") {
 			t.Fatalf("%v:\n%s\nbar %q", path, text, bar)
+		}
+	}
+}
+
+func Test_given_a_selected_connector_when_an_ev_letter_without_x_then_its_command_is_sent(t *testing.T) {
+	want := map[string]string{
+		"U": `{"command":"unplug_ev","connector":2,"station":"CP1"}`,
+		"e": `{"command":"suspend_ev","connector":2,"station":"CP1"}`,
+		"r": `{"command":"resume_ev","connector":2,"station":"CP1"}`,
+	}
+
+	for key, line := range want {
+		m, sent := recording()
+
+		press(m, "j", "j", key)
+
+		if len(*sent) != 1 || (*sent)[0] != line {
+			t.Fatalf("%s: sent %v", key, *sent)
 		}
 	}
 }

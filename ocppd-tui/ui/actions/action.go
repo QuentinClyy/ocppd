@@ -21,6 +21,9 @@ func onConnector(at command.Target) []Action {
 		{key: "f", Name: "fault", effect: "its transaction stops, new ones are refused", Line: command.Fault(at)},
 		{key: "c", Name: "clear fault", effect: "also repairs a broken lock", Line: command.ClearFault(at)},
 		{key: "l", Name: "break the lock", effect: "unlocking fails and plugging in faults it", Line: command.BreakLock(at)},
+		{key: "U", Name: "unplug from the car", effect: "a socket cable stays in the station", Line: command.UnplugEV(at)},
+		{key: "e", Name: "EV stops drawing", effect: "the transaction stays open", Line: command.SuspendEV(at)},
+		{key: "r", Name: "EV resumes drawing", effect: "after it stopped", Line: command.ResumeEV(at)},
 	}
 	for index := range list {
 		list[index].At = at

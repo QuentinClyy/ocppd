@@ -24,9 +24,10 @@ terminal's own.
   its configuration, beside or under what only ocppd uses (the CSMS url,
   `data_transfer_vendors`); **tab** moves between them. Grey keys are
   [read-only](configuration.md#read-only-settings) while the station is up.
-- **x** opens the actions: faults, offline, power cut, backup power and failed
-  transfers. Press the letter of one to run it. Most letters also work without
-  **x**; **?** lists them.
+- **x** opens the actions: faults, unplugging from the car only, the EV
+  stopping and resuming, offline, power cut, backup power and failed transfers.
+  Press the letter of one to run it. Most letters also work without **x**;
+  **?** lists them.
 - **S** sets the CSMS address new stations use. It opens by itself the first
   time, and shows where each OCPP version and security profile connects.
 - **q** quits and leaves the stations running. **Q** stops them and the daemon.

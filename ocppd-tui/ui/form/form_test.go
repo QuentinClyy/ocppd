@@ -163,7 +163,7 @@ func Test_given_every_step_answered_when_spawned_then_every_field_is_in_the_line
 	f := opened(Spawn("ws://daemon", ""))
 
 	typeIn(f, "enter", "tab", "tab", "enter",
-		"l", "enter", "ACME", "enter", "WB22", "enter", "2", "enter", "enter",
+		"l", "enter", "ACME", "enter", "WB22", "enter", "2", "enter", "enter", "enter",
 		"400", "enter", "3", "enter", "16", "enter",
 		"ws://csms/ocpp", "enter", "enter", "l", "enter", "enter")
 
@@ -172,9 +172,9 @@ func Test_given_every_step_answered_when_spawned_then_every_field_is_in_the_line
 
 func Test_given_phases_typed_for_ac_when_switched_to_dc_then_phases_are_left_out(t *testing.T) {
 	f := opened(Spawn("ws://daemon", ""))
-	typeIn(f, "enter", "tab", "tab", "enter", "tab", "tab", "tab", "tab", "enter", "tab", "3")
+	typeIn(f, "enter", "tab", "tab", "enter", "tab", "tab", "tab", "tab", "tab", "enter", "tab", "3")
 
-	typeIn(f, "esc", "l", "ctrl+s", "enter")
+	typeIn(f, "esc", "shift+tab", "l", "ctrl+s", "enter")
 
 	sent(t, f, `{"command":"spawn","count":1,"current":"dc","ocpp":"1.6","prefix":"CP"}`)
 }
@@ -192,7 +192,7 @@ func Test_given_an_empty_list_when_skipped_then_the_form_stays_with_an_error(t *
 func Test_given_a_field_that_is_not_a_number_when_entered_then_the_error_names_it(t *testing.T) {
 	f := opened(Spawn("ws://daemon", ""))
 
-	typeIn(f, "enter", "tab", "tab", "enter", "tab", "tab", "tab", "tab", "enter", "high", "enter")
+	typeIn(f, "enter", "tab", "tab", "enter", "tab", "tab", "tab", "tab", "tab", "enter", "high", "enter")
 
 	if !strings.Contains(shown(f), "voltage V must be a number") {
 		t.Fatalf("got\n%s", shown(f))
@@ -303,7 +303,7 @@ func Test_given_cancel_chosen_when_entered_then_nothing_is_sent(t *testing.T) {
 
 func Test_given_the_electrical_step_when_a_field_changes_then_the_rating_follows(t *testing.T) {
 	f := opened(Spawn("ws://daemon", ""))
-	typeIn(f, "enter", "tab", "tab", "enter", "tab", "tab", "tab", "tab", "enter")
+	typeIn(f, "enter", "tab", "tab", "enter", "tab", "tab", "tab", "tab", "tab", "enter")
 	before := shown(f)
 
 	typeIn(f, "tab", "3")
@@ -424,4 +424,12 @@ func Test_given_a_chosen_option_when_drawn_then_its_chip_is_not_bold_which_would
 	if !strings.Contains(chip, "36") || strings.Contains(chip, "[1m") || strings.Contains(chip, "[1;") {
 		t.Fatalf("got %q", chip)
 	}
+}
+
+func Test_given_a_socket_cable_chosen_when_spawned_then_it_is_in_the_line(t *testing.T) {
+	f := opened(Spawn("ws://daemon", ""))
+
+	typeIn(f, "enter", "tab", "tab", "enter", "tab", "tab", "tab", "tab", "tab", "l", "enter", "enter", "enter", "enter", "enter", "enter", "enter", "enter", "enter")
+
+	sent(t, f, `{"cable":"socket","command":"spawn","count":1,"ocpp":"1.6","prefix":"CP"}`)
 }

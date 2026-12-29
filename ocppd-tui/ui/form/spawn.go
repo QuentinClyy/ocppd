@@ -15,6 +15,7 @@ type spawn struct {
 	Vendor     string
 	Model      string
 	Connectors string
+	IsFixed    bool
 
 	IsAC bool
 	AC   supply
@@ -30,7 +31,7 @@ type spawn struct {
 type supply struct{ Volts, Phases, Amps, Output string }
 
 func Spawn(ws, wss string) *Form {
-	s := &spawn{daemon: address{Ws: ws, Wss: wss}, IsNumbered: true, IsV16: true, IsAC: true, IsOnline: true, IsWanted: true, DC: supply{Phases: "3"}}
+	s := &spawn{daemon: address{Ws: ws, Wss: wss}, IsNumbered: true, IsV16: true, IsAC: true, IsFixed: true, IsOnline: true, IsWanted: true, DC: supply{Phases: "3"}}
 	f := &Form{
 		title: "spawn",
 		steps: []step{s.naming(), s.numbered(), s.listing(), s.model(), s.ac(), s.dc(), s.connection(), s.confirm()},
@@ -78,6 +79,7 @@ func (s *spawn) model() step {
 		input("model", "sim", &s.Model),
 		whole("connectors", "1", &s.Connectors),
 		choice("current", "ac", "dc", &s.IsAC),
+		choice("cable", "fixed", "socket", &s.IsFixed),
 	)
 	page.group.Title("What kind of station?").Description(defaultsHint)
 	return page
