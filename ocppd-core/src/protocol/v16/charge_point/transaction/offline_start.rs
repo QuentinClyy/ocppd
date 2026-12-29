@@ -4,7 +4,7 @@ use crate::api::io::Output;
 use crate::protocol::v16::charge_point::ChargePoint;
 use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::datatypes::id_tag::AuthorizationStatus;
-use crate::protocol::v16::messages::transaction::{Reason, StartTransactionResponse};
+use crate::protocol::v16::messages::transaction::StartTransactionResponse;
 use crate::wire::frame::Frame;
 use serde_json::json;
 
@@ -40,7 +40,7 @@ impl ChargePoint {
         };
         self.emit(out, now, kind);
         if response.id_tag_info.status != AuthorizationStatus::Accepted {
-            self.stop(out, now, index, Reason::DeAuthorized);
+            self.deauthorize(out, now, index);
         }
     }
 

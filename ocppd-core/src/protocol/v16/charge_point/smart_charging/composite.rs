@@ -15,6 +15,9 @@ use crate::wire::date_time::DateTime;
 
 impl ChargePoint {
     pub(crate) fn composite_limit_w(&self, connector: u32, at: u64) -> f64 {
+        if self.is_deauthorized(connector) {
+            return 0.0;
+        }
         let started = self.transaction_start(connector);
         let purpose_limit = |connector, purpose| {
             let profiles = self.charging_profiles.stacked(connector, purpose);
@@ -34,6 +37,17 @@ impl ChargePoint {
             limit = limit.min(transaction);
         }
         limit
+    }
+
+    fn is_deauthorized(&self, connector: u32) -> bool {
+        let index = connector.checked_sub(1).map(|index| index as usize);
+        matches!(
+            index.and_then(|index| self.transactions.get(index)),
+            Some(Transaction::Active {
+                deauthorized: true,
+                ..
+            })
+        )
     }
 
     pub(crate) fn apply_limits(&mut self, out: &mut Vec<Output>, now: u64) {
