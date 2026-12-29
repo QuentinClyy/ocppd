@@ -4,6 +4,8 @@ use crate::fixtures::v201::station::{MINUTE, Run};
 use crate::fixtures::v201::transaction::{
     accept, charging, configure, events, intent, plug_in, s, summaries, summary, swipe,
 };
+use crate::protocol::v201::event::EventKind;
+use crate::protocol::v201::messages::transaction::ChargingState;
 use serde_json::json;
 
 #[test]
@@ -272,4 +274,24 @@ fn given_finished_transaction_when_ev_plugged_and_unplugged_again_then_new_trans
     assert_eq!(ids.len(), 4);
     assert_eq!(ids[0], ids[1]);
     assert_ne!(ids[0], ids[2]);
+}
+
+#[test]
+fn given_plugged_ev_when_card_accepted_then_transaction_event_reports_charging_to_clients() {
+    let mut run = Run::accepted(86_400);
+    plug_in(&mut run, 0);
+    swipe(&mut run, 0, "TAG1");
+
+    accept(&mut run, 0);
+
+    let is_charging = run.events.iter().any(|event| {
+        matches!(
+            event,
+            EventKind::TransactionEvent {
+                charging_state: ChargingState::Charging,
+                ..
+            }
+        )
+    });
+    assert!(is_charging, "{:?}", run.events);
 }

@@ -14,6 +14,7 @@ type event struct {
 	Evse          int     `json:"evse"`
 	TransactionID any     `json:"transaction_id"`
 	EventType     string  `json:"event_type"`
+	ChargingState string  `json:"charging_state"`
 	PowerW        float64 `json:"power_w"`
 	RegisterWh    float64 `json:"register_wh"`
 	Soc           float64 `json:"soc"`

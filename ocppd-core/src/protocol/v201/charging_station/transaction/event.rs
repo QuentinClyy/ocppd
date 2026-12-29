@@ -108,6 +108,7 @@ impl ChargingStation {
             transaction_id,
             event_type,
             trigger_reason,
+            charging_state,
         };
         self.emit(out, now, kind);
     }

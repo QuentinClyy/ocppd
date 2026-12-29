@@ -236,3 +236,57 @@ func Test_given_the_fleet_when_S_then_the_csms_screen_opens_with_the_daemon_addr
 		t.Fatalf("got\n%s", text)
 	}
 }
+
+func applied(lines ...string) Model {
+	m := New(func(string) error { return nil })
+	for _, line := range lines {
+		next, _ := m.Update(ocppd.EventsMsg{line})
+		m = next.(Model)
+	}
+	return expandAll(m)
+}
+
+func Test_given_a_2_0_1_connector_charging_without_a_sample_when_rendered_then_counted_without_kw(t *testing.T) {
+	m := applied(`{"station":"CS1","at":1,"kind":"transaction_event","evse":1,"transaction_id":"t1","event_type":"Started","charging_state":"Charging"}`)
+
+	text := strings.Join(screen(m, 100, 24), "\n")
+
+	if !strings.Contains(text, "1 station · 1 charging") || strings.Contains(text, "kW ·") || strings.Contains(text, "0.0 kW") {
+		t.Fatalf("got\n%s", text)
+	}
+}
+
+func Test_given_a_1_6_transaction_with_charging_status_when_no_sample_yet_then_counted(t *testing.T) {
+	m := applied(
+		`{"station":"CP1","at":1,"kind":"status_changed","connector":1,"status":"Charging"}`,
+		`{"station":"CP1","at":2,"kind":"transaction_started","connector":1,"transaction_id":7}`,
+	)
+
+	if text := strings.Join(screen(m, 100, 24), "\n"); !strings.Contains(text, "1 station · 1 charging") {
+		t.Fatalf("got\n%s", text)
+	}
+}
+
+func Test_given_a_stopped_transaction_when_the_status_still_says_charging_then_not_counted(t *testing.T) {
+	m := applied(
+		`{"station":"CP1","at":1,"kind":"status_changed","connector":1,"status":"Charging"}`,
+		`{"station":"CP1","at":2,"kind":"transaction_started","connector":1,"transaction_id":7}`,
+		`{"station":"CP1","at":3,"kind":"transaction_stopped","connector":1,"transaction_id":7}`,
+	)
+
+	if text := strings.Join(screen(m, 100, 24), "\n"); strings.Contains(text, "charging") {
+		t.Fatalf("got\n%s", text)
+	}
+}
+
+func Test_given_a_suspended_2_0_1_connector_when_its_last_sample_had_power_then_not_counted(t *testing.T) {
+	m := applied(
+		`{"station":"CS1","at":1,"kind":"transaction_event","evse":1,"transaction_id":"t1","event_type":"Started","charging_state":"Charging"}`,
+		`{"station":"CS1","at":2,"kind":"meter_sample","evse":1,"register_wh":9.0,"power_w":11000.0,"soc":0.47}`,
+		`{"station":"CS1","at":3,"kind":"transaction_event","evse":1,"transaction_id":"t1","event_type":"Updated","charging_state":"SuspendedEV"}`,
+	)
+
+	if text := strings.Join(screen(m, 100, 24), "\n"); strings.Contains(text, "1 charging") {
+		t.Fatalf("got\n%s", text)
+	}
+}

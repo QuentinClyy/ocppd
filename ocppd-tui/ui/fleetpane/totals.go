@@ -9,7 +9,7 @@ import (
 
 func (p Pane) Totals(s Shown) string {
 	var charging, faulted, down, off int
-	watts := 0.0
+	watts, sampled := 0.0, false
 	for _, station := range s.Fleet.Stations {
 		switch station.Link {
 		case "down":
@@ -23,7 +23,7 @@ func (p Pane) Totals(s Shown) string {
 		for _, c := range station.Connectors {
 			if isCharging(c) {
 				charging++
-				watts += c.PowerW
+				watts, sampled = watts+c.PowerW, sampled || c.Sampled
 			}
 			if c.Status == "Faulted" {
 				faulted++
@@ -32,7 +32,10 @@ func (p Pane) Totals(s Shown) string {
 	}
 	parts := []string{p.count(s)}
 	if charging > 0 {
-		parts = append(parts, draw.Good.Render(fmt.Sprintf("%d charging", charging)), fmt.Sprintf("%.1f kW", watts/1000))
+		parts = append(parts, draw.Good.Render(fmt.Sprintf("%d charging", charging)))
+	}
+	if sampled {
+		parts = append(parts, fmt.Sprintf("%.1f kW", watts/1000))
 	}
 	if faulted > 0 {
 		parts = append(parts, draw.Bad.Render(fmt.Sprintf("%d faulted", faulted)))
