@@ -1,8 +1,8 @@
 use crate::api::io::Output;
+use crate::protocol::v16::charge_point::ChargePoint;
 use crate::protocol::v16::charge_point::provisioning::registration::Registration;
 use crate::protocol::v16::charge_point::security::security_event::RESET_OR_REBOOT;
 use crate::protocol::v16::charge_point::transaction::Transaction;
-use crate::protocol::v16::charge_point::{ChargePoint, survives_disconnect};
 use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::datatypes::generic_status::GenericStatus;
 use crate::protocol::v16::messages::remote_control::{ResetRequest, ResetType};
@@ -69,11 +69,11 @@ impl ChargePoint {
         }
     }
 
-    pub(crate) fn rebooted(&mut self) {
+    pub(crate) fn rebooted(&mut self, out: &mut Vec<Output>, now: u64) {
         self.resetting = None;
         self.startup_reported = false;
         self.registration = Registration::Offline;
-        self.outbox.keep(survives_disconnect);
+        self.keep_surviving_calls(out, now);
         self.connection_lost();
         for transaction in &mut self.transactions {
             if *transaction == Transaction::Finished {

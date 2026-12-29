@@ -39,6 +39,11 @@ impl ChargingStation {
     }
 
     fn call_succeeded(&mut self, out: &mut Vec<Output>, now: u64, sent: &Sent, payload: Value) {
+        if sent.call.from_client {
+            let action = sent.call.action.clone();
+            let kind = LinkEvent::CallAnswered { action, payload };
+            return self.emit(out, now, EventKind::Link(kind));
+        }
         match sent.call.action.as_str() {
             "BootNotification" => self.booted(out, now, payload),
             "Authorize" => self.authorize_reply(out, now, &sent.call, payload),
@@ -49,6 +54,9 @@ impl ChargingStation {
     }
 
     pub(super) fn call_failed(&mut self, out: &mut Vec<Output>, now: u64, sent: Sent) {
+        if sent.call.from_client {
+            return;
+        }
         match sent.call.action.as_str() {
             "BootNotification" => self.boot_failed(now),
             "Authorize" => self.authorize_failed(&sent.call),
@@ -58,3 +66,7 @@ impl ChargingStation {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "receive.test.rs"]
+mod tests;

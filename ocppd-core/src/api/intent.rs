@@ -1,6 +1,7 @@
 use crate::protocol::shared::file_transfer::TransferStage;
 use crate::station::charge::Ev;
 use serde::Deserialize;
+use serde_json::{Map, Value};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
@@ -48,6 +49,10 @@ pub enum Intent {
     BackupPower {
         backup: bool,
     },
+    Send {
+        action: String,
+        payload: Map<String, Value>,
+    },
 }
 
 impl Intent {
@@ -61,7 +66,8 @@ impl Intent {
             | Intent::Shutdown
             | Intent::FailTransfer { .. }
             | Intent::Configure { .. }
-            | Intent::BackupPower { .. } => None,
+            | Intent::BackupPower { .. }
+            | Intent::Send { .. } => None,
             Intent::PlugIn { connector, .. }
             | Intent::Stop { connector }
             | Intent::Unplug { connector }

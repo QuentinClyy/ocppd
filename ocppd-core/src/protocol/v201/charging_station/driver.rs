@@ -5,6 +5,7 @@ use crate::api::intent::Intent;
 use crate::api::io::Output;
 use crate::protocol::v201::messages::transaction::TriggerReason;
 use crate::station::connector::Fault;
+use serde_json::Value;
 
 impl ChargingStation {
     pub(super) fn intent(&mut self, out: &mut Vec<Output>, now: u64, intent: Intent) {
@@ -31,6 +32,16 @@ impl ChargingStation {
         }
         if let Intent::Configure { key, value } = &intent {
             return self.configure_locally(out, now, key, value);
+        }
+        if let Intent::Send { action, .. } = &intent
+            && action.trim().is_empty()
+        {
+            return self.reject(out, now, None, "send needs an action");
+        }
+        if let Intent::Send { action, payload } = intent {
+            return self
+                .outbox
+                .push_from_client(&action, Value::Object(payload));
         }
         if let Intent::BackupPower { .. } = intent {
             return self.reject(out, now, None, "backup power is for 1.6 stations");
@@ -96,7 +107,8 @@ impl ChargingStation {
             | Intent::Shutdown
             | Intent::FailTransfer { .. }
             | Intent::Configure { .. }
-            | Intent::BackupPower { .. } => {}
+            | Intent::BackupPower { .. }
+            | Intent::Send { .. } => {}
         }
     }
 }

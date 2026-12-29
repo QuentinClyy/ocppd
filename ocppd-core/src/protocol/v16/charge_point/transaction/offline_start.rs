@@ -64,7 +64,8 @@ impl ChargePoint {
 
     pub(crate) fn send_next(&mut self, out: &mut Vec<Output>, now: u64) {
         while let Some(frame) = self.outbox.next_frame(now, self.is_accepted()) {
-            let Some(id) = stop_without_transaction_id(&frame) else {
+            let held_back = stop_without_transaction_id(&frame);
+            let Some(id) = held_back.filter(|_| !self.outbox.awaits_client_call()) else {
                 return out.push(Output::Send(frame));
             };
             self.outbox.resolve(&id);

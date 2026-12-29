@@ -184,7 +184,7 @@ impl ChargePoint {
             Input::Disconnected => {
                 self.reconnect_requested = false;
                 self.disconnected();
-                self.outbox.keep(survives_disconnect);
+                self.keep_surviving_calls(&mut out, now);
                 self.connection_lost();
                 self.emit(&mut out, now, EventKind::Link(LinkEvent::Disconnected));
             }
@@ -216,7 +216,7 @@ impl ChargePoint {
         self.advance_diagnostics(&mut out, now);
         self.advance_log_upload(&mut out, now);
         if self.reset_due(now) {
-            self.rebooted();
+            self.rebooted(&mut out, now);
             out.push(Output::Close);
         } else if self.reconnect_due(now) {
             out.push(Output::Close);
@@ -225,6 +225,13 @@ impl ChargePoint {
             self.send_next(&mut out, now);
         }
         out
+    }
+
+    fn keep_surviving_calls(&mut self, out: &mut Vec<Output>, now: u64) {
+        for action in self.outbox.keep(survives_disconnect) {
+            let kind = LinkEvent::CallAbandoned { action };
+            self.emit(out, now, EventKind::Link(kind));
+        }
     }
 
     fn tick(&mut self, out: &mut Vec<Output>, now: u64) {

@@ -30,3 +30,12 @@ fn given_ev_with_some_fields_when_plug_in_read_then_the_rest_are_defaults() {
         }
     );
 }
+
+#[test]
+fn given_send_with_a_payload_that_is_not_an_object_when_read_then_refused() {
+    let line = r#"{"command":"send","action":"DataTransfer","payload":[1]}"#;
+
+    let error = serde_json::from_str::<Intent>(line).unwrap_err();
+
+    assert!(error.to_string().contains("expected a map"), "{error}");
+}

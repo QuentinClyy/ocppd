@@ -1,5 +1,6 @@
 use crate::protocol::{v16, v201};
 use serde::Serialize;
+use serde_json::Value;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Event {
@@ -35,6 +36,10 @@ pub enum LinkEvent {
     CallFailed {
         action: String,
         code: String,
+    },
+    CallAnswered {
+        action: String,
+        payload: Value,
     },
     InvalidPayload {
         action: String,
