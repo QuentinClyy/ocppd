@@ -63,7 +63,7 @@ func Csms(ws, wss string) *Form {
 		steps:   []step{page},
 		enter:   "save",
 		skip:    "save",
-		line:    func() string { return command.SetDaemonCsms(a.ws(), a.wss()) },
+		line:    func() string { return command.SetDefaultCsms(a.ws(), a.wss()) },
 	}
 	return f.build(keyMap())
 }

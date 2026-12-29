@@ -17,7 +17,7 @@ func Test_given_only_ws_when_saved_then_both_are_sent_and_wss_is_the_same_addres
 			t.Fatalf("no %q in\n%s", want, text)
 		}
 	}
-	sent(t, f, `{"command":"set_csms","url":{"ws":"ws://localhost:8180/ocpp/{ocpp}","wss":""}}`)
+	sent(t, f, `{"command":"set_default_csms","url":{"ws":"ws://localhost:8180/ocpp/{ocpp}","wss":""}}`)
 }
 
 func Test_given_the_daemon_has_both_when_opened_then_they_are_there_to_edit(t *testing.T) {
@@ -25,7 +25,7 @@ func Test_given_the_daemon_has_both_when_opened_then_they_are_there_to_edit(t *t
 
 	typeIn(f, "ctrl+s")
 
-	sent(t, f, `{"command":"set_csms","url":{"ws":"ws://a","wss":"wss://b"}}`)
+	sent(t, f, `{"command":"set_default_csms","url":{"ws":"ws://a","wss":"wss://b"}}`)
 }
 
 func Test_given_a_wrong_scheme_or_nothing_when_saved_then_the_form_says_why_and_stays(t *testing.T) {

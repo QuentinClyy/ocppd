@@ -99,17 +99,15 @@ async fn dispatch(
                     tokio::spawn(forward(answer, client.clone(), command.station, ticket));
                 })
             }
-            Ok(Command::SetCsms(command)) => match command.station {
-                Some(station) => {
-                    commands::set_station_csms(&station, command.url, &stations, &mut ticket)
-                }
-                None => saved::save(&saved, &command.url)
-                    .map(|()| {
-                        csms = command.url;
-                        let _ = control.send(Control::Greet(greeting(&csms)));
-                    })
-                    .map_err(|err| Rejection::new(Some("set_csms"), None, err)),
-            },
+            Ok(Command::SetCsms(command)) => {
+                commands::set_station_csms(&command.station, command.url, &stations, &mut ticket)
+            }
+            Ok(Command::SetDefaultCsms(command)) => saved::save(&saved, &command.url)
+                .map(|()| {
+                    csms = command.url;
+                    let _ = control.send(Control::Greet(greeting(&csms)));
+                })
+                .map_err(|err| Rejection::new(Some("set_default_csms"), None, err)),
             Ok(Command::WireLog(command)) => {
                 client.log_wire(command.on.then(|| events.subscribe_wire()));
                 Ok(())

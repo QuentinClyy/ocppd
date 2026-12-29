@@ -69,7 +69,12 @@ pub struct Remove {
 
 #[derive(Deserialize)]
 pub struct SetCsms {
-    pub station: Option<String>,
+    pub station: String,
+    pub url: Csms,
+}
+
+#[derive(Deserialize)]
+pub struct SetDefaultCsms {
     pub url: Csms,
 }
 
@@ -89,6 +94,7 @@ pub enum Command {
     Remove(Remove),
     Describe(Describe),
     SetCsms(SetCsms),
+    SetDefaultCsms(SetDefaultCsms),
     WireLog(WireLog),
     Routed(Routed),
 }
@@ -143,6 +149,7 @@ fn decode(value: Value, name: Option<&str>, station: Option<&str>) -> Result<Com
         Some("remove") => serde_json::from_value(value).map(Command::Remove),
         Some("describe") => serde_json::from_value(value).map(Command::Describe),
         Some("set_csms") => serde_json::from_value(value).map(Command::SetCsms),
+        Some("set_default_csms") => serde_json::from_value(value).map(Command::SetDefaultCsms),
         Some("wire_log") => serde_json::from_value(value).map(Command::WireLog),
         _ => serde_json::from_value(value).map(|routed: Routed| {
             Command::Routed(Routed {
@@ -237,7 +244,7 @@ pub fn spawn(
         .map_err(|err| Rejection::new(Some("spawn"), None, err))?;
     let csms = command.csms.as_ref().unwrap_or(csms);
     if csms.is_empty() {
-        let reason = "no csms address yet: set one with S in ocppd-tui, --csms or set_csms";
+        let reason = "no csms address yet: set one with S in ocppd-tui, --csms or set_default_csms";
         return Err(Rejection::new(Some("spawn"), None, reason));
     }
     let mut rejections = Vec::new();
