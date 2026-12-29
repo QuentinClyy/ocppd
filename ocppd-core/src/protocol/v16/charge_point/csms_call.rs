@@ -308,10 +308,15 @@ impl ChargePoint {
             };
             self.emit(out, now, kind);
         }
-        if secret || key.eq_ignore_ascii_case(SECURITY_PROFILE) {
+        let profile = key.eq_ignore_ascii_case(SECURITY_PROFILE);
+        if secret || profile {
             self.security_event(out, now, RECONFIGURATION_OF_SECURITY_PARAMETERS);
-            self.reconnect_requested = true;
         }
+        self.reconnect_requested |= secret;
+        let status = match profile {
+            true => ConfigurationStatus::RebootRequired,
+            false => status,
+        };
         ChangeConfigurationResponse { status }
     }
 

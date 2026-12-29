@@ -104,7 +104,7 @@ fn given_installed_chain_and_csms_root_when_profile_3_set_then_accepted_and_chai
 
     let status = csms.configure(NOW, "SecurityProfile", "3");
 
-    assert_eq!(status, "Accepted");
+    assert_eq!(status, "RebootRequired");
     let client = csms.charge_point.client_certificate().unwrap();
     let chain = X509::stack_from_pem(&client.chain_pem).unwrap();
     assert_eq!(chain, vec![leaf.clone(), authority.certificate.clone()]);

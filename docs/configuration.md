@@ -98,6 +98,10 @@ station's first network profile, so the next connection uses it.
 `AuthorizationKey` is the password in hex. `"password"` takes it in plain text
 instead.
 
+A 1.6 `SecurityProfile` change by the CSMS answers `RebootRequired`: the
+connection stays up, and the new profile applies from the next one, normally
+after `Reset`.
+
 2.0.1:
 
 ```

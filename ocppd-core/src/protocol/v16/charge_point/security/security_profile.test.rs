@@ -49,7 +49,7 @@ fn given_authorization_key_when_profile_1_set_then_accepted_per_a05_fr_02() {
 
     let status = csms.configure(0, "SecurityProfile", "1");
 
-    assert_eq!(status, "Accepted");
+    assert_eq!(status, "RebootRequired");
 }
 
 #[test]
@@ -79,7 +79,7 @@ fn given_profile_1_with_csms_root_when_profile_2_set_then_accepted_per_a05_fr_03
 
     let status = csms.configure(0, "SecurityProfile", "2");
 
-    assert_eq!(status, "Accepted");
+    assert_eq!(status, "RebootRequired");
 }
 
 #[test]
@@ -93,6 +93,33 @@ fn given_profile_2_without_client_certificate_when_profile_3_set_then_rejected_p
     ];
 
     assert_eq!(statuses, [json!("Rejected"), json!("Rejected")]);
+}
+
+#[test]
+fn given_profile_1_when_profile_2_set_then_connection_kept_until_reset_per_tc_083() {
+    let mut csms = profile_1_with_root();
+    csms.closed = false;
+
+    csms.configure(0, "SecurityProfile", "2");
+
+    assert!(!csms.closed, "the CSMS still has to send Reset");
+}
+
+#[test]
+fn given_profile_2_set_when_reset_then_reconnects_with_tls_and_boots_per_tc_083() {
+    let mut csms = profile_1_with_root();
+    csms.configure(0, "SecurityProfile", "2");
+    let boots = csms.sent("BootNotification").len();
+    csms.closed = false;
+
+    csms.call(0, "Reset", json!({"type": "Hard"}));
+    let closed = csms.closed;
+    csms.disconnect(1_000);
+    csms.reconnect(2_000);
+
+    assert!(closed);
+    assert!(csms.charge_point.requires_tls());
+    assert_eq!(csms.sent("BootNotification").len(), boots + 1);
 }
 
 #[test]
