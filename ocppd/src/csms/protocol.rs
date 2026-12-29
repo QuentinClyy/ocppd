@@ -110,6 +110,7 @@ impl Protocol {
             "model": station.model,
             "firmware_version": station.firmware_version,
             "csms": csms,
+            "data_transfer_vendors": station.data_transfer_vendors,
             "configuration": configuration,
         })
         .to_string()

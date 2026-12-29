@@ -73,17 +73,9 @@ func (m Model) body(l layout) []string {
 	case len(panes) == 1:
 		return panes[0]
 	case l.side:
-		return besides(panes[0], panes[1])
+		return draw.Besides(panes[0], panes[1])
 	}
 	return append(append(panes[0], ""), panes[1]...)
-}
-
-func besides(left, right []string) []string {
-	lines := make([]string, len(left))
-	for index := range left {
-		lines[index] = left[index] + right[index]
-	}
-	return lines
 }
 
 func (m Model) paneLines(a area) []string {

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/actions"
+	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/draw"
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/fleetpane"
 )
 
@@ -18,8 +19,6 @@ const (
 	footerRows     = 2
 	promptRows     = 3
 	dividerRows    = 1
-	wideWidth      = 150
-	minPaneRows    = 3
 	minPaneColumns = 20
 )
 
@@ -45,7 +44,7 @@ func (m Model) layout() layout {
 
 func (m Model) split() layout {
 	body := m.bodyRows()
-	if m.width >= wideWidth {
+	if draw.IsWide(m.width) {
 		left := between(m.sideWidth, fleetpane.Width(m.fleet), minPaneColumns, m.width-minPaneColumns)
 		return layout{side: true, areas: []area{
 			{pane: fleetPane, y: bodyY, width: left, height: body},
@@ -54,8 +53,8 @@ func (m Model) split() layout {
 	}
 	available := max(body-headRows(fleetPane)-dividerRows-headRows(logPane), 0)
 	fallback := min(len(m.visibleRows()), max(available*2/3, 1), available)
-	low := min(minPaneRows, available)
-	fleetRows := between(m.bottomRows, fallback, low, max(available-minPaneRows, low))
+	low := min(draw.MinPaneRows, available)
+	fleetRows := between(m.bottomRows, fallback, low, max(available-draw.MinPaneRows, low))
 	if m.actions != nil {
 		fleetRows = min(fleetRows, max(available+headRows(logPane)-actions.Rows, low))
 	}

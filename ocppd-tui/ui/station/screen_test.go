@@ -32,7 +32,7 @@ func Test_given_details_when_a_then_the_id_tag_form_opens(t *testing.T) {
 }
 
 func Test_given_a_key_edited_when_enter_then_the_new_value_is_sent(t *testing.T) {
-	r := press(onCP1(), "tab", "j", "enter", "backspace", "enter")
+	r := press(onCP1(), "tab", "enter", "backspace", "enter")
 
 	want := `{"command":"configure","key":"HeartbeatInterval","station":"CP1","value":"30"}`
 	if len(r.Send) != 1 || r.Send[0] != want {
@@ -41,7 +41,7 @@ func Test_given_a_key_edited_when_enter_then_the_new_value_is_sent(t *testing.T)
 }
 
 func Test_given_a_key_edited_when_drawn_then_its_old_value_shows(t *testing.T) {
-	r := press(onCP1(), "tab", "j", "enter", "backspace")
+	r := press(onCP1(), "tab", "enter", "backspace")
 
 	if text := view(*r.Screen, 100, 20); !strings.Contains(text, "> 30 ") || !strings.Contains(text, "was 300") {
 		t.Fatalf("got\n%s", text)
@@ -49,7 +49,7 @@ func Test_given_a_key_edited_when_drawn_then_its_old_value_shows(t *testing.T) {
 }
 
 func Test_given_an_edit_when_text_is_pasted_then_it_is_sent_without_its_newline(t *testing.T) {
-	p := press(onCP1(), "tab", "j", "enter").Screen
+	p := press(onCP1(), "tab", "enter").Screen
 	p = p.Update(tea.PasteMsg{Content: "0\n"}, online(), 20).Screen
 
 	r := press(*p, "enter")
@@ -60,7 +60,7 @@ func Test_given_an_edit_when_text_is_pasted_then_it_is_sent_without_its_newline(
 }
 
 func Test_given_an_edit_when_esc_then_nothing_is_sent_and_the_screen_stays(t *testing.T) {
-	r := press(onCP1(), "tab", "j", "enter", "9", "esc")
+	r := press(onCP1(), "tab", "enter", "9", "esc")
 
 	if len(r.Send) != 0 || r.Screen == nil || r.Screen.IsTyping() {
 		t.Fatalf("got %+v", r)

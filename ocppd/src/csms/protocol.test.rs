@@ -1,6 +1,6 @@
 use super::*;
 use crate::shell::model::Model;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 fn described(version: Version) -> Value {
     let station = Model::default().station("CS1", false).unwrap();
@@ -39,4 +39,16 @@ fn given_a_1_6_station_when_described_then_its_firmware_and_configuration_keys()
     assert_eq!(description["ocpp"], "1.6");
     assert_eq!(description["firmware_version"], env!("CARGO_PKG_VERSION"));
     assert!(description["configuration"].as_array().unwrap().len() > 30);
+}
+
+#[test]
+fn given_a_station_accepting_a_vendor_when_described_then_the_vendor_is_listed() {
+    let mut station = Model::default().station("CS1", false).unwrap();
+    station.data_transfer_vendors = vec!["com.example".into()];
+    let mut protocol = Protocol::new(Version::V16, station).unwrap();
+
+    let line = protocol.description("ws://csms/CS1", 1);
+
+    let description: Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(description["data_transfer_vendors"], json!(["com.example"]));
 }

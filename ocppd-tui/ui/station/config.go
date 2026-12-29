@@ -10,32 +10,48 @@ import (
 	"github.com/QuentinClyy/ocppd/ocppd-tui/ui/motion"
 )
 
+const (
+	ocppSide = iota
+	simulatorSide
+)
+
 type configView struct {
-	row         int
+	side        int
+	rows        [2]int
 	filter      textinput.Model
 	isFiltering bool
 	draft       *textinput.Model
 	err         string
 }
 
-const csmsKey = "csms"
+const (
+	csmsKey    = "csms"
+	vendorsKey = "data_transfer_vendors"
+)
 
 func newConfig() configView {
 	return configView{filter: draw.NewInput("")}
 }
 
-func (p Screen) settings() []setting {
+func (p Screen) settings(side int) []setting {
 	if p.described.Station == "" {
 		return nil
 	}
+	if side == ocppSide {
+		return p.described.Configuration
+	}
 	csms := strings.TrimSuffix(p.described.Csms, "/"+p.id)
-	return append([]setting{{Key: csmsKey, Readonly: true, Value: &csms}}, p.described.Configuration...)
+	vendors := strings.Join(p.described.DataTransferVendors, ", ")
+	return []setting{
+		{Key: csmsKey, Readonly: true, Value: &csms},
+		{Key: vendorsKey, Value: &vendors},
+	}
 }
 
-func (p Screen) shown() []setting {
+func (p Screen) shown(side int) []setting {
 	filter := strings.ToLower(strings.TrimSpace(p.config.filter.Value()))
 	var shown []setting
-	for _, s := range p.settings() {
+	for _, s := range p.settings(side) {
 		if strings.Contains(strings.ToLower(s.Key), filter) {
 			shown = append(shown, s)
 		}
@@ -43,12 +59,16 @@ func (p Screen) shown() []setting {
 	return shown
 }
 
+func (p Screen) row(side int) int {
+	return min(p.config.rows[side], max(len(p.shown(side))-1, 0))
+}
+
 func (p Screen) picked() (setting, bool) {
-	shown := p.shown()
+	shown := p.shown(p.config.side)
 	if len(shown) == 0 {
 		return setting{}, false
 	}
-	return shown[min(p.config.row, len(shown)-1)], true
+	return shown[p.row(p.config.side)], true
 }
 
 func (s setting) isEditable(online bool) bool {
@@ -56,13 +76,15 @@ func (s setting) isEditable(online bool) bool {
 }
 
 func (p Screen) configKey(key string, online bool, rows int) Result {
-	last := len(p.shown()) - 1
-	if row, ok := motion.Move(key, min(p.config.row, max(last, 0)), last, rows); ok {
-		p.config.row = row
+	side := p.config.side
+	if row, ok := motion.Move(key, p.row(side), len(p.shown(side))-1, rows); ok {
+		p.config.rows[side] = row
 		return Result{Screen: &p}
 	}
 	s, ok := p.picked()
 	switch key {
+	case "tab", "shift+tab":
+		p.config.side = simulatorSide - side
 	case "/":
 		p.config.isFiltering = true
 	case "space":
@@ -96,10 +118,12 @@ func (p Screen) filter(msg tea.Msg, key string) Result {
 	case "enter":
 		p.config.isFiltering = false
 	case "esc":
+		side := p.config.side
 		p.config = newConfig()
+		p.config.side = side
 	default:
 		p.config.filter, cmd = p.config.filter.Update(msg)
-		p.config.row = 0
+		p.config.rows = [2]int{}
 	}
 	return Result{Screen: &p, Cmd: cmd}
 }
@@ -116,8 +140,20 @@ func (p Screen) edit(msg tea.Msg, key string) Result {
 	switch {
 	case key == "esc" || !ok:
 		return Result{Screen: &p}
+	case p.config.side == ocppSide:
+		return Result{Screen: &p, Send: []string{command.Configure(p.id, s.Key, value)}}
 	case s.Key == csmsKey:
 		return Result{Screen: &p, Send: []string{command.SetCsms(p.id, value)}}
 	}
-	return Result{Screen: &p, Send: []string{command.Configure(p.id, s.Key, value)}}
+	return Result{Screen: &p, Send: []string{command.SetDataTransferVendors(p.id, vendors(value))}}
+}
+
+func vendors(text string) []string {
+	listed := []string{}
+	for _, vendor := range strings.Split(text, ",") {
+		if vendor = strings.TrimSpace(vendor); vendor != "" {
+			listed = append(listed, vendor)
+		}
+	}
+	return listed
 }

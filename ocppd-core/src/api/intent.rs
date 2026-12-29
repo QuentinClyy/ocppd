@@ -53,6 +53,9 @@ pub enum Intent {
         action: String,
         payload: Map<String, Value>,
     },
+    SetDataTransferVendors {
+        vendors: Vec<String>,
+    },
 }
 
 impl Intent {
@@ -67,7 +70,8 @@ impl Intent {
             | Intent::FailTransfer { .. }
             | Intent::Configure { .. }
             | Intent::BackupPower { .. }
-            | Intent::Send { .. } => None,
+            | Intent::Send { .. }
+            | Intent::SetDataTransferVendors { .. } => None,
             Intent::PlugIn { connector, .. }
             | Intent::Stop { connector }
             | Intent::Unplug { connector }

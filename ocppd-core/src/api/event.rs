@@ -27,6 +27,9 @@ pub enum LinkEvent {
     CsmsChanged {
         url: String,
     },
+    DataTransferVendorsChanged {
+        vendors: Vec<String>,
+    },
     ConnectFailed {
         reason: String,
     },

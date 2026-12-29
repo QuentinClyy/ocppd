@@ -16,6 +16,7 @@ pub struct Model {
     current: Current,
     connectors: usize,
     main_meter: bool,
+    data_transfer_vendors: Vec<String>,
 }
 
 impl Default for Model {
@@ -31,6 +32,7 @@ impl Default for Model {
             current: Current::Ac,
             connectors: 1,
             main_meter: false,
+            data_transfer_vendors: Vec::new(),
         }
     }
 }
@@ -69,6 +71,7 @@ impl Model {
             max_output_a: self.max_output_a,
             jitter,
             main_meter: self.main_meter,
+            data_transfer_vendors: self.data_transfer_vendors.clone(),
             connectors: vec![
                 Connector {
                     current: self.current,

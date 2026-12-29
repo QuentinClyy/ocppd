@@ -1,8 +1,10 @@
 use super::ChargingStation;
 use super::device_model::table::{STOP_TX_ON_EV_SIDE_DISCONNECT, TX_CTRLR};
 use super::transaction::Authorization;
+use crate::api::event::LinkEvent;
 use crate::api::intent::Intent;
 use crate::api::io::Output;
+use crate::protocol::v201::event::EventKind;
 use crate::protocol::v201::messages::transaction::TriggerReason;
 use crate::station::connector::Fault;
 use serde_json::Value;
@@ -42,6 +44,11 @@ impl ChargingStation {
             return self
                 .outbox
                 .push_from_client(&action, Value::Object(payload));
+        }
+        if let Intent::SetDataTransferVendors { vendors } = intent {
+            self.station.data_transfer_vendors = vendors.clone();
+            let kind = LinkEvent::DataTransferVendorsChanged { vendors };
+            return self.emit(out, now, EventKind::Link(kind));
         }
         if let Intent::BackupPower { .. } = intent {
             return self.reject(out, now, None, "backup power is for 1.6 stations");
@@ -108,7 +115,8 @@ impl ChargingStation {
             | Intent::FailTransfer { .. }
             | Intent::Configure { .. }
             | Intent::BackupPower { .. }
-            | Intent::Send { .. } => {}
+            | Intent::Send { .. }
+            | Intent::SetDataTransferVendors { .. } => {}
         }
     }
 }
