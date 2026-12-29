@@ -33,6 +33,8 @@ pub enum Transaction {
         start: u64,
         last_sample: u64,
         last_register_wh: f64,
+        parent_id_tag: Option<IdToken>,
+        stopping: Option<IdToken>,
     },
     Finished,
 }
@@ -55,6 +57,21 @@ impl ChargePoint {
                     self.authorized(out, now, index, id_tag, response.id_tag_info, profile);
                 } else {
                     self.transactions[index] = Transaction::Idle;
+                }
+            }
+            (
+                "Authorize",
+                Transaction::Active {
+                    stopping: Some(id_tag),
+                    ..
+                },
+            ) => {
+                self.forget_stopping(index);
+                if let Some(response) =
+                    self.decode::<AuthorizeResponse>(out, now, "Authorize", payload)
+                {
+                    self.remember(&id_tag, &response.id_tag_info);
+                    self.stop_for_parent(out, now, index, id_tag, response.id_tag_info);
                 }
             }
             ("StartTransaction", Transaction::Starting { id_tag, profile }) => {
@@ -120,7 +137,7 @@ impl ChargePoint {
             Transaction::Authorizing { .. } | Transaction::Starting { .. } => {
                 self.transactions[index] = Transaction::Idle;
             }
-            _ => {}
+            _ => self.forget_stopping(index),
         }
     }
 
@@ -129,11 +146,75 @@ impl ChargePoint {
         if self.held_deadline().is_none() {
             self.held = None;
         }
-        for transaction in &mut self.transactions {
-            if let Transaction::Authorizing { .. } = transaction {
-                *transaction = Transaction::Idle;
+        for index in 0..self.transactions.len() {
+            self.forget_stopping(index);
+            if let Transaction::Authorizing { .. } = self.transactions[index] {
+                self.transactions[index] = Transaction::Idle;
             }
         }
+    }
+
+    fn forget_stopping(&mut self, index: usize) {
+        if let Transaction::Active { stopping, .. } = &mut self.transactions[index] {
+            *stopping = None;
+        }
+    }
+
+    pub(crate) fn authorize_to_stop(
+        &mut self,
+        out: &mut Vec<Output>,
+        now: u64,
+        index: usize,
+        id_tag: IdToken,
+    ) {
+        if let Some(info) = self.locally_authorized(&id_tag, now) {
+            return self.stop_for_parent(out, now, index, id_tag, info);
+        }
+        let connector = index as u32 + 1;
+        if !self.is_connected() {
+            return self.reject(out, now, Some(connector), "offline");
+        }
+        let Transaction::Active { stopping, .. } = &mut self.transactions[index] else {
+            return;
+        };
+        if stopping.is_some() {
+            return self.reject(out, now, Some(connector), "authorization pending");
+        }
+        *stopping = Some(id_tag.clone());
+        let request = AuthorizeRequest { id_tag };
+        self.outbox.push("Authorize", connector, json!(request));
+    }
+
+    fn stop_for_parent(
+        &mut self,
+        out: &mut Vec<Output>,
+        now: u64,
+        index: usize,
+        id_tag: IdToken,
+        info: IdTagInfo,
+    ) {
+        let kind = EventKind::Authorization {
+            connector: Some(index as u32 + 1),
+            id_tag: id_tag.as_str().to_owned(),
+            status: info.status,
+        };
+        self.emit(out, now, kind);
+        let Transaction::Active {
+            id_tag: holder,
+            parent_id_tag: Some(parent),
+            ..
+        } = &mut self.transactions[index]
+        else {
+            return;
+        };
+        let same_parent = info
+            .parent_id_tag
+            .is_some_and(|presented| presented.matches(parent));
+        if info.status != AuthorizationStatus::Accepted || !same_parent {
+            return;
+        }
+        *holder = id_tag;
+        self.stop(out, now, index, Reason::Local);
     }
 
     pub(crate) fn authorize_on(
@@ -231,11 +312,18 @@ impl ChargePoint {
         };
         self.emit(out, now, kind);
         self.begin_charging(now, index, Some(transaction_id), id_tag);
+        self.keep_parent(index, response.id_tag_info.parent_id_tag);
         if response.id_tag_info.status != AuthorizationStatus::Accepted {
             return self.stop(out, now, index, Reason::DeAuthorized);
         }
         if self.station.connectors[index].plugged.is_none() {
             self.stop(out, now, index, Reason::EvDisconnected);
+        }
+    }
+
+    pub(super) fn keep_parent(&mut self, index: usize, parent: Option<IdToken>) {
+        if let Transaction::Active { parent_id_tag, .. } = &mut self.transactions[index] {
+            *parent_id_tag = parent;
         }
     }
 
@@ -252,6 +340,8 @@ impl ChargePoint {
             start: now,
             last_sample: now,
             last_register_wh: self.station.connectors[index].register_wh,
+            parent_id_tag: None,
+            stopping: None,
         };
         self.open_transaction_data(now, index);
         let limit_w = self.composite_limit_w(index as u32 + 1, now);

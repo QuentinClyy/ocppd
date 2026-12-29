@@ -144,6 +144,13 @@ impl ChargePoint {
         if started_with(&self.transactions[index]) {
             return self.stop(out, now, index, Reason::Local);
         }
+        if let Transaction::Active {
+            parent_id_tag: Some(_),
+            ..
+        } = self.transactions[index]
+        {
+            return self.authorize_to_stop(out, now, index, id_tag);
+        }
         if self.transactions[index] != Transaction::Idle {
             return self.reject(out, now, connector, "transaction in progress");
         }
