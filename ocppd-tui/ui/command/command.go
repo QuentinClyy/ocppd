@@ -70,8 +70,8 @@ func SetCsms(station, url string) string {
 	return Encode(map[string]any{"command": "set_csms", "station": station, "url": url})
 }
 
-func SetDaemonCsms(ws, wss string) string {
-	return Encode(map[string]any{"command": "set_csms", "url": map[string]string{"ws": ws, "wss": wss}})
+func SetDefaultCsms(ws, wss string) string {
+	return Encode(map[string]any{"command": "set_default_csms", "url": map[string]string{"ws": ws, "wss": wss}})
 }
 
 func PlugIn(at Target, ev map[string]any) string {

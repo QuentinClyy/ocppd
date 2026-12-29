@@ -302,7 +302,7 @@ async fn given_no_csms_when_one_is_set_then_it_is_saved_every_client_is_told_and
         .await;
     let refused = setting.until("command_rejected").await;
     setting
-        .send(r#"{"command":"set_csms","url":{"ws":"ws://127.0.0.1:1/ocpp/{ocpp}","wss":"wss://csms.example/{ocpp}/"}}"#)
+        .send(r#"{"command":"set_default_csms","url":{"ws":"ws://127.0.0.1:1/ocpp/{ocpp}","wss":"wss://csms.example/{ocpp}/"}}"#)
         .await;
     let told = other.until("daemon").await;
     setting
@@ -341,6 +341,26 @@ async fn given_no_csms_when_one_is_set_then_it_is_saved_every_client_is_told_and
     assert_eq!(secure["csms"], "wss://csms.example/1.6/CP2");
     assert_eq!(remembered["csms"], told["csms"]);
     assert_eq!(remembered["wss"], told["wss"]);
+}
+
+#[tokio::test]
+async fn given_a_daemon_when_set_csms_has_no_station_then_refused_naming_the_station() {
+    let daemon = daemon("set-csms-no-station", "ws://127.0.0.1:1").await;
+    let mut client = connect(&daemon).await;
+    client.until("daemon").await;
+
+    client
+        .send(r#"{"command":"set_csms","url":"ws://a/{ocpp}"}"#)
+        .await;
+    let refused = client.until("command_rejected").await;
+
+    assert!(
+        refused["reason"]
+            .as_str()
+            .unwrap()
+            .contains("missing field `station`"),
+        "{refused}"
+    );
 }
 
 #[tokio::test]

@@ -17,7 +17,7 @@ options:
   --csms <url>     CSMS WebSocket url; a station connects to <url>/<id>;
                    give it twice for a ws:// and a wss:// url; {ocpp}
                    in it becomes 1.6 or 2.0.1; without it, the url saved
-                   by set_csms is used [env: OCPPD_CSMS]
+                   by set_default_csms is used [env: OCPPD_CSMS]
   --json           read and write JSON lines even in a terminal
   --listen <addr>  run as a daemon for clients on unix:<path> or
                    tcp:<host>:<port>; repeatable; tcp needs OCPPD_TOKEN
@@ -31,7 +31,7 @@ commands:
   {\"command\":\"authorize\",\"station\":\"CP1\",\"id_tag\":\"TAG1\"}   present a card
   {\"command\":\"stop\",\"station\":\"CP1\",\"connector\":1}         stop the transaction
   {\"command\":\"unplug\",\"station\":\"CP1\",\"connector\":1}       unplug the EV
-  {\"command\":\"set_csms\",\"url\":\"ws://localhost:8180/{ocpp}\"}    save the url for new stations
+  {\"command\":\"set_default_csms\",\"url\":\"ws://localhost:8180/{ocpp}\"}  save the url for new stations
 
 example:
   ocppd --csms ws://localhost:8180/steve/websocket/CentralSystemService
