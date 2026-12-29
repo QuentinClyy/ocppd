@@ -45,6 +45,7 @@ OCPP 2.0.1 (edition 4), every certification profile except ISO 15118 support:
 
 ## Known gaps
 
+- `UnlockConnector` does not look at the cable type.
 - A ChargingStationMaxProfile is split equally between the charging EVSEs; a
   Relative schedule counts from the transaction start.
 - SetNetworkProfile never answers `Failed`, and AllowSecurityProfileDowngrade is

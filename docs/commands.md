@@ -52,8 +52,8 @@ echo '{"command":"spawn","prefix":"CS","count":10,"ocpp":"2.0.1"}' >&3
 | `{"command":"stop","station":"CP1","connector":1}` | stop the transaction from the station |
 | `{"command":"suspend_ev","station":"CP1","connector":1}` | the EV stops drawing power and reports `SuspendedEV`; the transaction stays open |
 | `{"command":"resume_ev","station":"CP1","connector":1}` | the EV draws power again |
-| `{"command":"unplug","station":"CP1","connector":1}` | unplug the EV; a running transaction stops, unless 1.6 `StopTransactionOnEVSideDisconnect` is `false`: then it stays open until stopped, and a `socket` [cable](configuration.md) is `cable locked` |
-| `{"command":"unplug_ev","station":"CP1","connector":1}` | unplug the car only; a running transaction stops (or stays open, as with `unplug`), and with a `socket` [cable](configuration.md) the connector is `Finishing` (2.0.1: `Occupied`) until `unplug` |
+| `{"command":"unplug","station":"CP1","connector":1}` | unplug the EV; a running transaction stops, unless 1.6 `StopTransactionOnEVSideDisconnect` is `false` |
+| `{"command":"unplug_ev","station":"CP1","connector":1}` | as `unplug`, but a `socket` [cable](configuration.md) stays in the station |
 | `{"command":"fault","station":"CP1","connector":1}` | the connector goes `Faulted`: its transaction stops and it refuses new ones; `"connector":0` faults the station itself (1.6 only): connector 0 reports `Faulted` and the connectors stay as they are |
 | `{"command":"lock_failure","station":"CP1","connector":1}` | the cable lock breaks: unlocking fails and plugging in faults the connector |
 | `{"command":"clear_fault","station":"CP1","connector":1}` | clear the fault and repair the lock; `"connector":0` clears the station fault |

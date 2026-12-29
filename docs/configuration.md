@@ -35,7 +35,7 @@ security profile gets profile 1 when it has a `ws://` url, else 2.
 | `max_output_a` | `500` | a `dc` station's maximum output current |
 | `current` | `"ac"` | `"ac"` or `"dc"`; a `dc` station needs `phases` 3, and a 2.0.1 one has `cCCS2` connectors |
 | `connectors` | `1` | the number of connectors; a 2.0.1 station has one EVSE per connector |
-| `cable` | `"fixed"` | `"fixed"`: the cable stays on the station, so a 1.6 `UnlockConnector` is `NotSupported` and `unplug_ev` is the same as `unplug`; `"socket"`: the cable can be unplugged from the station too |
+| `cable` | `"fixed"` | `"socket"`: the cable also unplugs from the station, and 1.6 `UnlockConnector` works |
 | `main_meter` | `false` | a grid meter for the whole station, sent with clock-aligned values as connector 0 (1.6) or EVSE 0 (2.0.1) |
 | `data_transfer_vendors` | none | vendorIds, in any case, whose DataTransfer the station answers `Accepted`; any other gets `UnknownVendorId`; change it later with `set_data_transfer_vendors` |
 | `jitter` | `true` | spread heartbeats and reconnects; `false` aligns the whole fleet, to test load storms |
@@ -127,11 +127,10 @@ Without one the station does not connect.
 ## Reconnection
 
 A station that loses the CSMS reconnects with a growing, jittered delay, and
-keeps its transaction messages to send once it is back. A 2.0.1 station
-follows the `RetryBackOffWaitMinimum`, `RetryBackOffRandomRange` and
-`RetryBackOffRepeatTimes` variables, and its network profiles: the CSMS can add
-a profile and change their priority, and the station falls back to the next
-one when a profile keeps failing.
+keeps its transaction messages to send once it is back. A 1.6 delay doubles
+from 5 s to 5 minutes. A 2.0.1 station follows the `RetryBackOffWaitMinimum`,
+`RetryBackOffRandomRange` and `RetryBackOffRepeatTimes` variables, and its
+network profiles: the CSMS can add a profile and change their priority, and the
+station falls back to the next one when a profile keeps failing.
 
-A station taken offline with `disconnect` does not reconnect until `connect`;
-a reset or a security profile change still reconnects as usual.
+A station taken offline with `disconnect` does not reconnect until `connect`.
