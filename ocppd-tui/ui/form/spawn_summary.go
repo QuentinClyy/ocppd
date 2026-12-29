@@ -20,6 +20,10 @@ func (s *spawn) summary() string {
 		current = "dc"
 	}
 	connectors, _ := strconv.Atoi(or(s.Connectors, "1"))
+	cable := "fixed cable"
+	if !s.IsFixed {
+		cable = "socket"
+	}
 	connect := "at once"
 	if !s.IsOnline {
 		connect = "offline"
@@ -28,7 +32,7 @@ func (s *spawn) summary() string {
 	return strings.Join([]string{
 		"",
 		fact("stations", s.names()),
-		fact("model", strings.Join([]string{s.ocpp(), current, draw.Plural(connectors, "connector")}, " · ")),
+		fact("model", strings.Join([]string{s.ocpp(), current, draw.Plural(connectors, "connector"), cable}, " · ")),
 		fact("electrical", fmt.Sprintf("%s V × %s A on %s, %s",
 			or(s.supply().Volts, "230"), or(s.supply().Amps, "32"), draw.Plural(phases, "phase"), s.power())),
 		fact("connection", s.connectsTo()+", "+connect),

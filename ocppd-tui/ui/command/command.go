@@ -47,6 +47,18 @@ func BreakLock(at Target) string {
 	return on(at, "lock_failure")
 }
 
+func UnplugEV(at Target) string {
+	return on(at, "unplug_ev")
+}
+
+func SuspendEV(at Target) string {
+	return on(at, "suspend_ev")
+}
+
+func ResumeEV(at Target) string {
+	return on(at, "resume_ev")
+}
+
 func PowerCut(station string) string {
 	return Encode(map[string]any{"command": "power_cut", "station": station})
 }

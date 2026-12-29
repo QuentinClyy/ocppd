@@ -25,6 +25,9 @@ func (s *spawn) line() string {
 		fields["current"] = "dc"
 		fillNumber(fields, "max_output_a", s.DC.Output, 1)
 	}
+	if !s.IsFixed {
+		fields["cable"] = "socket"
+	}
 	switch {
 	case s.Csms.ws() != "" && s.Csms.wss() != "":
 		fields["csms"] = map[string]string{"ws": s.Csms.ws(), "wss": s.Csms.wss()}

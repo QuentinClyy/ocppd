@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Rows      = 13
+	Rows      = 16
 	headRows  = 2
 	nameWidth = 21
 )
