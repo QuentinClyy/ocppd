@@ -281,10 +281,10 @@ impl ChargingStation {
         if !self.operative(index) {
             return ConnectorStatus::Unavailable;
         }
-        match self.station.connectors[index].plugged {
-            Some(_) => ConnectorStatus::Occupied,
-            None if self.reserved(index) => ConnectorStatus::Reserved,
-            None => ConnectorStatus::Available,
+        match self.station.connectors[index].occupied() {
+            true => ConnectorStatus::Occupied,
+            false if self.reserved(index) => ConnectorStatus::Reserved,
+            false => ConnectorStatus::Available,
         }
     }
 }
