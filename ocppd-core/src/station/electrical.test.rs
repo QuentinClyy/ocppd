@@ -12,6 +12,7 @@ fn ev(ac_phases: u32) -> Ev {
         ac_phases,
         dc_w: 150_000.0,
         target_soc: 1.0,
+        suspended: false,
     }
 }
 

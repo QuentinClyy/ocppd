@@ -68,6 +68,12 @@ impl ChargePoint {
             Intent::Fault { .. } => self.fault(out, now, index),
             Intent::ClearFault { .. } => self.station.connectors[index].repair(),
             Intent::LockFailure { .. } => self.station.connectors[index].lock_broken = true,
+            Intent::SuspendEv { .. } | Intent::ResumeEv { .. } => {
+                let suspended = matches!(intent, Intent::SuspendEv { .. });
+                if !self.station.connectors[index].suspend_ev(now, suspended) {
+                    self.reject(out, now, Some(index as u32 + 1), "nothing plugged in");
+                }
+            }
             Intent::Authorize { .. }
             | Intent::PowerCut
             | Intent::Disconnect
