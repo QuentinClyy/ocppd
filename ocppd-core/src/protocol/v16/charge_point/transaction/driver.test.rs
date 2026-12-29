@@ -6,6 +6,7 @@ use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::availability::ChargePointStatus;
 use crate::protocol::v16::messages::datatypes::id_tag::AuthorizationStatus;
 use crate::protocol::v16::messages::transaction::Reason;
+use crate::station::connector::Cable;
 use serde_json::{Value, json};
 
 fn plug_in() -> Intent {
@@ -400,4 +401,115 @@ fn given_a_failed_authorize_to_stop_when_swiped_again_then_authorize_sent_again(
     csms.intent(MINUTE, authorize("TAG2"));
 
     assert_eq!(csms.sent("Authorize").len(), 3);
+}
+
+const UNPLUG_EV: Intent = Intent::UnplugEv { connector: 1 };
+const UNPLUG: Intent = Intent::Unplug { connector: 1 };
+
+fn keeping_the_transaction(cable: Cable) -> Csms {
+    let mut csms = Csms::charging(0, EvSpec::default());
+    csms.charge_point.station.connectors[0].cable = cable;
+    csms.configure(0, "StopTransactionOnEVSideDisconnect", "false");
+    csms
+}
+
+fn last_notification(csms: &Csms) -> (Value, Value) {
+    let sent = csms.sent("StatusNotification");
+    let last = sent.last().expect("no status notification");
+    (last["status"].clone(), last["info"].clone())
+}
+
+fn remote_stop(csms: &mut Csms, now: u64) {
+    csms.call(now, "RemoteStopTransaction", json!({"transactionId": 42}));
+}
+
+#[test]
+fn given_the_setting_false_when_the_car_unplugs_then_suspended_and_still_in_transaction() {
+    for cable in [Cable::Fixed, Cable::Socket] {
+        let mut csms = keeping_the_transaction(cable);
+
+        csms.intent(MINUTE, UNPLUG_EV);
+
+        assert!(csms.sent("StopTransaction").is_empty());
+        assert_eq!(
+            last_notification(&csms),
+            (json!("SuspendedEV"), json!("EV side disconnected"))
+        );
+    }
+}
+
+#[test]
+fn given_the_setting_false_when_a_suspended_car_unplugs_then_the_disconnect_is_notified() {
+    let mut csms = keeping_the_transaction(Cable::Fixed);
+    csms.intent(MINUTE, Intent::SuspendEv { connector: 1 });
+
+    csms.intent(2 * MINUTE, UNPLUG_EV);
+
+    assert_eq!(
+        last_notification(&csms),
+        (json!("SuspendedEV"), json!("EV side disconnected"))
+    );
+}
+
+#[test]
+fn given_the_setting_false_when_the_car_returns_then_charging_again() {
+    let mut csms = keeping_the_transaction(Cable::Fixed);
+    csms.intent(MINUTE, UNPLUG_EV);
+
+    csms.intent(2 * MINUTE, plug_in());
+    csms.tick(3 * MINUTE);
+
+    assert_eq!(csms.statuses().last(), Some(&ChargePointStatus::Charging));
+}
+
+#[test]
+fn given_the_car_gone_when_remote_stopped_then_free_or_finishing_by_cable() {
+    for (cable, status) in [
+        (Cable::Fixed, ChargePointStatus::Available),
+        (Cable::Socket, ChargePointStatus::Finishing),
+    ] {
+        let mut csms = keeping_the_transaction(cable);
+        csms.intent(MINUTE, UNPLUG_EV);
+
+        remote_stop(&mut csms, 2 * MINUTE);
+
+        assert_eq!(csms.sent("StopTransaction")[0]["reason"], "Remote");
+        assert_eq!(csms.statuses().last(), Some(&status));
+    }
+}
+
+#[test]
+fn given_the_setting_false_and_a_fixed_cable_when_unplugged_then_still_in_transaction() {
+    let mut csms = keeping_the_transaction(Cable::Fixed);
+
+    csms.intent(MINUTE, UNPLUG);
+
+    assert!(csms.sent("StopTransaction").is_empty());
+}
+
+#[test]
+fn given_the_setting_false_and_a_socket_when_unplugged_in_transaction_then_cable_locked() {
+    let mut csms = keeping_the_transaction(Cable::Socket);
+    csms.intent(MINUTE, UNPLUG_EV);
+
+    let events = rejected(&mut csms, UNPLUG);
+
+    assert_eq!(events, intent_rejected(Some(1), "cable locked"));
+}
+
+#[test]
+fn given_the_setting_false_when_the_car_leaves_before_the_start_reply_then_kept() {
+    let mut csms = Csms::booted();
+    csms.configure(0, "StopTransactionOnEVSideDisconnect", "false");
+    csms.intent(0, plug_in());
+    csms.intent(0, authorize("TAG1"));
+    csms.answer(0, json!({"idTagInfo": {"status": "Accepted"}}));
+    csms.intent(0, UNPLUG_EV);
+
+    csms.answer(
+        0,
+        json!({"idTagInfo": {"status": "Accepted"}, "transactionId": 42}),
+    );
+
+    assert!(csms.sent("StopTransaction").is_empty());
 }

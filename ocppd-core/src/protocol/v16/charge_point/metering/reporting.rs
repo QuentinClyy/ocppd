@@ -205,6 +205,9 @@ impl ChargePoint {
         if self.is_reserved(index) && deciding {
             return ChargePointStatus::Reserved;
         }
+        if self.car_left_transaction(index) {
+            return ChargePointStatus::SuspendedEv;
+        }
         if !connector.occupied() {
             return ChargePointStatus::Available;
         }

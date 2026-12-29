@@ -68,7 +68,7 @@ fn given_booted_charge_point_when_keys_changed_then_only_values_the_station_hono
         ("NumberOfConnectors", "2", "Rejected"),
         ("HeartbeatInterval", "soon", "Rejected"),
         ("HeartbeatInterval", "-5", "Rejected"),
-        ("StopTransactionOnEVSideDisconnect", "false", "Rejected"),
+        ("StopTransactionOnEVSideDisconnect", "false", "Accepted"),
         ("StopTransactionOnEVSideDisconnect", "true", "Accepted"),
         ("MeterValuesSampledData", "SoC", "Rejected"),
         ("MeterValuesSampledData", "Voltage,Voltage", "Rejected"),

@@ -11,6 +11,7 @@ use crate::protocol::v16::messages::remote_control::{
     AvailabilityStatus, AvailabilityType, ChangeAvailabilityRequest,
 };
 use crate::station::connector::Fault;
+use crate::wire::ci_string::CiString;
 use serde_json::json;
 
 impl ChargePoint {
@@ -27,11 +28,19 @@ impl ChargePoint {
         }
     }
 
+    fn status_info(&self, connector_id: u32) -> Option<CiString<50>> {
+        let index = connector_id.checked_sub(1)? as usize;
+        if !self.car_left_transaction(index) {
+            return None;
+        }
+        CiString::new("EV side disconnected").ok()
+    }
+
     pub(super) fn status_notification(&mut self, connector_id: u32, status: ChargePointStatus) {
         let request = StatusNotificationRequest {
             connector_id,
             error_code: self.error_code(connector_id),
-            info: None,
+            info: self.status_info(connector_id),
             status,
             timestamp: None,
             vendor_id: None,
