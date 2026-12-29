@@ -66,6 +66,23 @@ impl Connector {
         }
     }
 
+    pub fn suspend_ev(&mut self, now: u64, suspended: bool) -> bool {
+        if let Some(limit_w) = self.offered_w() {
+            self.limit_to(now, limit_w);
+        }
+        let Some(plugged) = self.plugged.as_mut() else {
+            return false;
+        };
+        plugged.ev.suspended = suspended;
+        true
+    }
+
+    pub fn ev_suspended(&self) -> bool {
+        self.plugged
+            .as_ref()
+            .is_some_and(|plugged| plugged.ev.suspended)
+    }
+
     pub fn stop_charging(&mut self, now: u64) {
         let at_now = self.sample(now);
         if let Some(plugged) = self.plugged.as_mut() {

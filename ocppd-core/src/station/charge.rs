@@ -28,6 +28,7 @@ pub struct Ev {
     pub ac_phases: u32,
     pub dc_w: f64,
     pub target_soc: f64,
+    pub suspended: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -66,7 +67,7 @@ pub fn ac_phases(supply: &Supply, ev: &Ev) -> u32 {
 
 pub fn sample(charging: &Charging, ev: &Ev, now: u64) -> Sample {
     let soc = soc_at(charging, ev, now);
-    let amps = if soc >= end_soc(ev) {
+    let amps = if ev.suspended || soc >= end_soc(ev) {
         0.0
     } else {
         amps(charging, ev, soc).min(ramp_cap(charging, now))
@@ -125,6 +126,9 @@ fn energy_wh(ev: &Ev, from: f64, to: f64) -> f64 {
 }
 
 fn accepted_a(ev: &Ev, soc: f64) -> f64 {
+    if ev.suspended {
+        return 0.0;
+    }
     let peak = ev.dc_w / (voltage(ev, PEAK_SOC) * (1.0 - DERATE * PEAK_SOC));
     let termination = capacity_ah(ev) * TERMINATION_C_RATE;
     let derated = peak * (1.0 - DERATE * soc);

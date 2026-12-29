@@ -295,3 +295,21 @@ fn given_plugged_ev_when_card_accepted_then_transaction_event_reports_charging_t
     });
     assert!(is_charging, "{:?}", run.events);
 }
+
+#[test]
+fn given_charging_when_the_ev_suspends_and_resumes_then_both_charging_state_changes_reported() {
+    let mut run = Run::accepted(1);
+    charging(&mut run, 0);
+    let before = summaries(&run).len();
+
+    intent(&mut run, 60_000, Intent::SuspendEv { connector: 1 });
+    intent(&mut run, 120_000, Intent::ResumeEv { connector: 1 });
+
+    assert_eq!(
+        summaries(&run)[before..],
+        [
+            s("Updated", "ChargingStateChanged", json!("SuspendedEV")),
+            s("Updated", "ChargingStateChanged", json!("Charging")),
+        ]
+    );
+}

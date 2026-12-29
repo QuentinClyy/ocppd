@@ -1,3 +1,4 @@
+use crate::api::event::LinkEvent;
 use crate::api::intent::EvSpec;
 use crate::api::intent::Intent;
 use crate::api::io::Input;
@@ -307,4 +308,42 @@ fn given_charging_ev_when_temperature_sampled_then_read_inside_the_station_in_ce
     assert_eq!(temperature["unit"], "Celsius");
     let celsius: f64 = temperature["value"].as_str().unwrap().parse().unwrap();
     assert!((25.0..=45.0).contains(&celsius), "{celsius}");
+}
+
+#[test]
+fn given_charging_when_the_ev_suspends_then_suspended_ev_with_the_energy_kept() {
+    let mut csms = Csms::charging(0, EvSpec::default());
+
+    csms.intent(MINUTE, Intent::SuspendEv { connector: 1 });
+    csms.input(2 * MINUTE, Input::Tick);
+
+    assert_eq!(
+        csms.statuses().last(),
+        Some(&ChargePointStatus::SuspendedEv)
+    );
+    let samples = csms.sent("MeterValues");
+    let last = samples.last().unwrap();
+    assert!(register(last) > 0.0, "{last}");
+}
+
+#[test]
+fn given_suspended_ev_when_resumed_then_charging() {
+    let mut csms = Csms::charging(0, EvSpec::default());
+    csms.intent(MINUTE, Intent::SuspendEv { connector: 1 });
+
+    csms.intent(2 * MINUTE, Intent::ResumeEv { connector: 1 });
+
+    assert_eq!(csms.statuses().last(), Some(&ChargePointStatus::Charging));
+}
+
+#[test]
+fn given_nothing_plugged_when_the_ev_suspends_then_rejected() {
+    let mut csms = Csms::booted();
+
+    csms.intent(0, Intent::SuspendEv { connector: 1 });
+
+    assert!(csms.events.iter().any(|kind| matches!(
+        kind,
+        EventKind::Link(LinkEvent::IntentRejected { reason, .. }) if reason == "nothing plugged in"
+    )));
 }

@@ -181,7 +181,9 @@ impl ChargingStation {
             (false, _) => ChargingState::Idle,
             (true, false) => ChargingState::EvConnected,
             (true, true) if self.sessions[index].suspended => ChargingState::SuspendedEvse,
-            (true, true) if connector.pending_current_start(now).is_some() => {
+            (true, true)
+                if connector.ev_suspended() || connector.pending_current_start(now).is_some() =>
+            {
                 ChargingState::SuspendedEv
             }
             (true, true) if connector.finish_time().is_some_and(|at| at <= now) => {

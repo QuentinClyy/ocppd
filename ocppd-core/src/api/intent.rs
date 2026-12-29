@@ -28,6 +28,12 @@ pub enum Intent {
     ClearFault {
         connector: u32,
     },
+    SuspendEv {
+        connector: u32,
+    },
+    ResumeEv {
+        connector: u32,
+    },
     LockFailure {
         connector: u32,
     },
@@ -77,7 +83,9 @@ impl Intent {
             | Intent::Unplug { connector }
             | Intent::Fault { connector }
             | Intent::ClearFault { connector }
-            | Intent::LockFailure { connector } => Some(*connector),
+            | Intent::LockFailure { connector }
+            | Intent::SuspendEv { connector }
+            | Intent::ResumeEv { connector } => Some(*connector),
         }
     }
 }
@@ -126,6 +134,7 @@ impl EvSpec {
             ac_phases: self.ac_phases,
             dc_w: self.dc_kw * 1000.0,
             target_soc: self.target_soc,
+            suspended: false,
         })
     }
 }

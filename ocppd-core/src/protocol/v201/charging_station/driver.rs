@@ -106,6 +106,13 @@ impl ChargingStation {
                 self.lock_repaired(index);
             }
             Intent::LockFailure { .. } => self.station.connectors[index].lock_broken = true,
+            Intent::SuspendEv { .. } | Intent::ResumeEv { .. } => {
+                let suspended = matches!(intent, Intent::SuspendEv { .. });
+                if !self.station.connectors[index].suspend_ev(now, suspended) {
+                    return self.reject(out, now, evse, "nothing plugged in");
+                }
+                self.settle(out, now, index, TriggerReason::ChargingStateChanged);
+            }
             Intent::Authorize { .. }
             | Intent::PowerCut
             | Intent::Disconnect

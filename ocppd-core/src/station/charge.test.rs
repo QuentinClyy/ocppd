@@ -11,6 +11,7 @@ fn ev() -> Ev {
         ac_phases: 3,
         dc_w: 150_000.0,
         target_soc: 1.0,
+        suspended: false,
     }
 }
 
@@ -32,6 +33,7 @@ fn high_voltage_ev() -> Ev {
 fn half_target() -> Ev {
     Ev {
         target_soc: 0.5,
+        suspended: false,
         ..ev()
     }
 }
