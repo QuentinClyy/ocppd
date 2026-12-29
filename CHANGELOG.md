@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.10.0](https://github.com/QuentinClyy/ocppd/releases/tag/v0.10.0) - 2026-12-29
+
+### Breaking changes
+
+- **shell**: set_default_csms for the daemon url ([#37](https://github.com/QuentinClyy/ocppd/pull/37))
+
+### Features
+
+- **core**: send intent for client calls ([#36](https://github.com/QuentinClyy/ocppd/pull/36))
+- **protocol**: data transfer vendors, set at spawn or later ([#38](https://github.com/QuentinClyy/ocppd/pull/38))
+- **core**: add suspend_ev and resume_ev commands ([#42](https://github.com/QuentinClyy/ocppd/pull/42))
+- **core**: default to a fixed cable and accept unlock on ev side disconnect false ([#45](https://github.com/QuentinClyy/ocppd/pull/45))
+- **tui**: add ev suspend, resume, car unplug and the cable choice ([#46](https://github.com/QuentinClyy/ocppd/pull/46))
+- **core**: keep a 1.6 transaction on ev side disconnect when configured ([#47](https://github.com/QuentinClyy/ocppd/pull/47))
+- **core**: keep a 1.6 transaction on an invalid id when configured ([#51](https://github.com/QuentinClyy/ocppd/pull/51))
+
+### Fixes
+
+- **tui**: show charging from the station state before the first meter sample ([#40](https://github.com/QuentinClyy/ocppd/pull/40))
+- **core**: accept the reserved tag without authorize ([#41](https://github.com/QuentinClyy/ocppd/pull/41))
+- **core**: unplug the car while the cable stays in the station ([#43](https://github.com/QuentinClyy/ocppd/pull/43))
+- **core**: stop a 1.6 transaction with a tag of the same parent ([#44](https://github.com/QuentinClyy/ocppd/pull/44))
+- **daemon**: use openssl for tls so long-lived csms certificates connect ([#48](https://github.com/QuentinClyy/ocppd/pull/48))
+- **core**: wait for the reset before a 1.6 security profile upgrade ([#49](https://github.com/QuentinClyy/ocppd/pull/49))
+- **core**: refuse a wildcard csms certificate on 1.6 unless allowed ([#50](https://github.com/QuentinClyy/ocppd/pull/50))
+- **core**: refuse wildcard csms certificates on 2.0.1 and let the csms allow them ([#52](https://github.com/QuentinClyy/ocppd/pull/52))
+
+### Docs
+
+- **repo**: record new station behaviour and known gaps ([#53](https://github.com/QuentinClyy/ocppd/pull/53))
+
 ## [0.9.0](https://github.com/QuentinClyy/ocppd/releases/tag/v0.9.0) - 2026-12-26
 
 ### Features
