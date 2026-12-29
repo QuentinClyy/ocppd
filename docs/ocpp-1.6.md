@@ -8,7 +8,8 @@ OCPP 1.6J with the Security Whitepaper (edition 4), all profiles:
 - **Firmware Management:** UpdateFirmware and GetDiagnostics.
 - **Local Auth List Management:** SendLocalList, GetLocalListVersion, the
   authorization cache, and offline authorization.
-- **Reservation:** ReserveNow and CancelReservation.
+- **Reservation:** ReserveNow and CancelReservation. The reserved tag, presented
+  on its connector, is accepted without `Authorize`.
 - **Smart Charging:** SetChargingProfile, ClearChargingProfile,
   GetCompositeSchedule, and charging limits that follow the profiles.
 - **Remote Trigger:** TriggerMessage.

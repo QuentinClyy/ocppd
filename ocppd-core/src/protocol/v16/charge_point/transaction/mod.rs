@@ -144,7 +144,7 @@ impl ChargePoint {
         id_tag: IdToken,
         profile: Option<ChargingProfile>,
     ) {
-        if let Some(info) = self.locally_authorized(&id_tag, now) {
+        if let Some(info) = self.authorized_without_csms(Some(index), &id_tag, now) {
             return self.authorized(out, now, index, id_tag, info, profile);
         }
         let request = AuthorizeRequest {

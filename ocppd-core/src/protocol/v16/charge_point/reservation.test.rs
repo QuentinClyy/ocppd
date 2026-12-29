@@ -99,13 +99,13 @@ fn given_reserved_connector_with_plugged_ev_when_another_id_tag_accepted_then_re
 }
 
 #[test]
-fn given_reserved_connector_with_plugged_ev_when_the_reserved_id_tag_accepted_then_started_with_the_reservation()
+fn given_reserved_connector_with_plugged_ev_when_the_reserved_id_tag_swiped_then_started_without_authorize()
  {
     let mut csms = reserved_and_plugged();
+
     csms.intent(0, authorize("tag1"));
 
-    csms.answer(0, json!({"idTagInfo": {"status": "Accepted"}}));
-
+    assert!(csms.sent("Authorize").is_empty());
     assert_eq!(csms.expect("StartTransaction")["reservationId"], 7);
     assert_eq!(ended(&csms), vec![ReservationEnd::Used]);
     assert_eq!(
@@ -126,6 +126,23 @@ fn given_reservation_for_a_parent_when_an_id_tag_of_that_parent_accepted_then_st
     csms.answer(0, info);
 
     assert_eq!(csms.expect("StartTransaction")["reservationId"], 7);
+}
+
+#[test]
+fn given_reserved_connector_when_the_reserved_id_tag_swiped_then_preparing_without_authorize() {
+    let mut csms = reserved();
+
+    csms.intent(0, authorize("TAG1"));
+
+    assert!(csms.sent("Authorize").is_empty());
+    assert_eq!(
+        csms.statuses(),
+        vec![ChargePointStatus::Reserved, ChargePointStatus::Preparing]
+    );
+
+    plug_in(&mut csms, 1);
+
+    assert_eq!(csms.sent("StartTransaction")[0]["reservationId"], 7);
 }
 
 #[test]
