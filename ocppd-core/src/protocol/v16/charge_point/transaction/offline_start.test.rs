@@ -164,3 +164,72 @@ fn given_dropped_authorize_when_tag_swiped_again_then_authorize_sent() {
 
     assert_eq!(csms.expect("Authorize"), json!({"idTag": "TAG1"}));
 }
+
+fn keeping_on_invalid_id() -> Csms {
+    let mut csms = swiped();
+    csms.configure(0, "StopTransactionOnInvalidId", "false");
+    csms.answer(0, json!({"idTagInfo": {"status": "Accepted"}}));
+    csms
+}
+
+fn refused() -> serde_json::Value {
+    json!({"idTagInfo": {"status": "Invalid"}, "transactionId": 42})
+}
+
+fn assert_suspended_by_the_station(csms: &Csms) {
+    assert!(csms.sent("StopTransaction").is_empty());
+    assert_eq!(
+        csms.statuses().last(),
+        Some(&ChargePointStatus::SuspendedEvse)
+    );
+    let connector = &csms.charge_point.station.connectors[0];
+    assert_eq!(connector.sample(10 * MINUTE).power_w, 0.0);
+}
+
+#[test]
+fn given_the_setting_false_when_the_start_is_refused_then_kept_without_power_per_tc_037_2() {
+    let mut csms = keeping_on_invalid_id();
+
+    csms.answer(0, refused());
+
+    assert_suspended_by_the_station(&csms);
+}
+
+#[test]
+fn given_the_setting_false_when_an_offline_start_is_refused_then_kept_without_power_per_tc_037_2() {
+    let mut csms = keeping_on_invalid_id();
+    csms.disconnect(1_000);
+    csms.reconnect(MINUTE);
+
+    csms.answer(MINUTE, refused());
+
+    assert_suspended_by_the_station(&csms);
+}
+
+#[test]
+fn given_a_refused_transaction_when_the_car_returns_then_still_without_power() {
+    let mut csms = keeping_on_invalid_id();
+    csms.configure(0, "StopTransactionOnEVSideDisconnect", "false");
+    csms.answer(0, refused());
+    csms.intent(MINUTE, Intent::UnplugEv { connector: 1 });
+
+    csms.intent(
+        2 * MINUTE,
+        Intent::PlugIn {
+            connector: 1,
+            ev: EvSpec::default(),
+        },
+    );
+
+    assert_suspended_by_the_station(&csms);
+}
+
+#[test]
+fn given_a_refused_transaction_when_its_tag_is_presented_then_stopped() {
+    let mut csms = keeping_on_invalid_id();
+    csms.answer(0, refused());
+
+    csms.intent(MINUTE, authorize("TAG1"));
+
+    assert_eq!(csms.sent("StopTransaction")[0]["reason"], "Local");
+}

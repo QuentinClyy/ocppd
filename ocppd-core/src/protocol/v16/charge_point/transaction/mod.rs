@@ -5,7 +5,9 @@ pub(super) mod retry;
 
 use crate::api::io::Output;
 use crate::protocol::v16::charge_point::ChargePoint;
-use crate::protocol::v16::charge_point::provisioning::configuration::STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT;
+use crate::protocol::v16::charge_point::provisioning::configuration::{
+    STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT, STOP_TRANSACTION_ON_INVALID_ID,
+};
 use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::datatypes::charging_profile::ChargingProfile;
 use crate::protocol::v16::messages::datatypes::id_tag::{AuthorizationStatus, IdTagInfo, IdToken};
@@ -36,6 +38,7 @@ pub enum Transaction {
         last_register_wh: f64,
         parent_id_tag: Option<IdToken>,
         stopping: Option<IdToken>,
+        deauthorized: bool,
     },
     Finished,
 }
@@ -315,10 +318,19 @@ impl ChargePoint {
         self.begin_charging(now, index, Some(transaction_id), id_tag);
         self.keep_parent(index, response.id_tag_info.parent_id_tag);
         if response.id_tag_info.status != AuthorizationStatus::Accepted {
-            return self.stop(out, now, index, Reason::DeAuthorized);
+            self.deauthorize(out, now, index);
         }
         if self.station.connectors[index].plugged.is_none() && self.stops_on_ev_disconnect() {
             self.stop(out, now, index, Reason::EvDisconnected);
+        }
+    }
+
+    pub(super) fn deauthorize(&mut self, out: &mut Vec<Output>, now: u64, index: usize) {
+        if self.configuration.flag(STOP_TRANSACTION_ON_INVALID_ID) {
+            return self.stop(out, now, index, Reason::DeAuthorized);
+        }
+        if let Transaction::Active { deauthorized, .. } = &mut self.transactions[index] {
+            *deauthorized = true;
         }
     }
 
@@ -353,6 +365,7 @@ impl ChargePoint {
             last_register_wh: self.station.connectors[index].register_wh,
             parent_id_tag: None,
             stopping: None,
+            deauthorized: false,
         };
         self.open_transaction_data(now, index);
         self.supply_power(now, index);

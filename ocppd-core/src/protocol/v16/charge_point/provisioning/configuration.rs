@@ -31,6 +31,7 @@ pub const METER_VALUES_SAMPLED_DATA: &str = "MeterValuesSampledData";
 pub const SECURITY_PROFILE: &str = "SecurityProfile";
 pub const SEND_LOCAL_LIST_MAX_LENGTH: &str = "SendLocalListMaxLength";
 pub const STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT: &str = "StopTransactionOnEVSideDisconnect";
+pub const STOP_TRANSACTION_ON_INVALID_ID: &str = "StopTransactionOnInvalidId";
 pub const STOP_TXN_ALIGNED_DATA: &str = "StopTxnAlignedData";
 pub const STOP_TXN_SAMPLED_DATA: &str = "StopTxnSampledData";
 pub const TRANSACTION_MESSAGE_ATTEMPTS: &str = "TransactionMessageAttempts";
@@ -222,11 +223,7 @@ impl Configuration {
                 "true",
                 Access::Boolean,
             ),
-            (
-                "StopTransactionOnInvalidId",
-                "true",
-                Access::CurrentValueOnly,
-            ),
+            (STOP_TRANSACTION_ON_INVALID_ID, "true", Access::Boolean),
             (STOP_TXN_ALIGNED_DATA, "", Access::Measurands(supported)),
             (
                 "StopTxnAlignedDataMaxLength",
