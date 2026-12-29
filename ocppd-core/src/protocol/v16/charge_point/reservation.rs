@@ -3,7 +3,7 @@ use crate::api::io::Output;
 use crate::protocol::v16::event::{EventKind, ReservationEnd};
 use crate::protocol::v16::messages::availability::ChargePointStatus;
 use crate::protocol::v16::messages::datatypes::generic_status::GenericStatus;
-use crate::protocol::v16::messages::datatypes::id_tag::IdToken;
+use crate::protocol::v16::messages::datatypes::id_tag::{AuthorizationStatus, IdTagInfo, IdToken};
 use crate::protocol::v16::messages::reservation::{
     CancelReservationRequest, ReservationStatus, ReserveNowRequest,
 };
@@ -103,6 +103,25 @@ impl ChargePoint {
 
     pub(super) fn is_reserved(&self, index: usize) -> bool {
         self.reservations[index].is_some()
+    }
+
+    pub(super) fn authorized_without_csms(
+        &self,
+        connector: Option<usize>,
+        id_tag: &IdToken,
+        now: u64,
+    ) -> Option<IdTagInfo> {
+        let reserved = connector
+            .and_then(|index| self.reservations[index].as_ref())
+            .is_some_and(|reservation| reservation.id_tag.matches(id_tag));
+        if !reserved {
+            return self.locally_authorized(id_tag, now);
+        }
+        Some(IdTagInfo {
+            expiry_date: None,
+            parent_id_tag: None,
+            status: AuthorizationStatus::Accepted,
+        })
     }
 
     pub(super) fn reserved_for_other(

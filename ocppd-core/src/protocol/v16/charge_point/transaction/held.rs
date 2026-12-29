@@ -30,7 +30,10 @@ impl ChargePoint {
             expires: None,
             profile,
         };
-        if self.locally_authorized(&held.id_tag, now).is_some() {
+        if self
+            .authorized_without_csms(held.connector, &held.id_tag, now)
+            .is_some()
+        {
             return self.held_decided(out, now, held, AuthorizationStatus::Accepted);
         }
         let request = AuthorizeRequest {
