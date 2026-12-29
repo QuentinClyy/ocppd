@@ -143,6 +143,10 @@ impl Outbox {
         });
     }
 
+    pub fn is_awaiting(&self) -> bool {
+        self.pending.is_some()
+    }
+
     pub fn awaits_client_call(&self) -> bool {
         self.pending
             .as_ref()

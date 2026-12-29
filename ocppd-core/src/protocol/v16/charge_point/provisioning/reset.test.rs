@@ -1,4 +1,4 @@
-use crate::api::intent::EvSpec;
+use crate::api::intent::{EvSpec, Intent};
 use crate::api::io::Input;
 use crate::fixtures::v16::fake_csms::{Csms, MINUTE, authorize};
 use crate::fixtures::v16::plugged::plugged;
@@ -87,6 +87,49 @@ fn given_reset_during_start_transaction_when_it_is_answered_then_late_transactio
             .iter()
             .any(|kind| matches!(kind, EventKind::TransactionStarted { .. }))
     );
+    assert!(csms.closed);
+}
+
+fn hard_reset_with_a_call_in_flight() -> Csms {
+    let mut csms = start_in_flight();
+    csms.call(1_000, "Reset", json!({"type": "Hard"}));
+    csms
+}
+
+#[test]
+fn given_a_call_in_flight_when_hard_reset_then_closed_only_once_it_is_answered() {
+    let mut csms = hard_reset_with_a_call_in_flight();
+    let closed_before = csms.closed;
+
+    csms.answer(
+        2_000,
+        json!({"idTagInfo": {"status": "Accepted"}, "transactionId": 8}),
+    );
+
+    assert!(!closed_before);
+    assert!(csms.closed);
+    assert!(
+        csms.sent("StopTransaction").is_empty(),
+        "sent after the boot"
+    );
+}
+
+#[test]
+fn given_a_call_never_answered_when_hard_reset_then_closed_after_the_timeout() {
+    let mut csms = hard_reset_with_a_call_in_flight();
+
+    csms.tick(MINUTE);
+
+    assert!(csms.closed);
+}
+
+#[test]
+fn given_a_call_in_flight_when_power_cut_without_backup_then_closed_at_once() {
+    let mut csms = start_in_flight();
+    csms.intent(0, Intent::BackupPower { backup: false });
+
+    csms.intent(1_000, Intent::PowerCut);
+
     assert!(csms.closed);
 }
 

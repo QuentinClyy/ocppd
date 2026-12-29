@@ -3,6 +3,7 @@ use openssl::error::ErrorStack;
 use openssl::pkey::PKey;
 use openssl::ssl::{SslConnector, SslMethod, SslVersion};
 use openssl::x509::store::X509StoreBuilder;
+use openssl::x509::verify::X509CheckFlags;
 use openssl::x509::{X509, X509VerifyResult};
 use std::pin::Pin;
 use std::sync::LazyLock;
@@ -23,10 +24,14 @@ pub async fn connect(
     stream: TcpStream,
     csms_roots: &[Vec<u8>],
     client: Option<ClientCertificate>,
+    wildcards: bool,
 ) -> Result<SslStream<TcpStream>, String> {
-    let ssl = connector(csms_roots, client)
+    let mut ssl = connector(csms_roots, client)
         .and_then(|connector| connector.configure()?.into_ssl(host))
         .map_err(failed)?;
+    if !wildcards {
+        ssl.param_mut().set_hostflags(X509CheckFlags::NO_WILDCARDS);
+    }
     let mut tls = SslStream::new(ssl, stream).map_err(failed)?;
     if let Err(err) = Pin::new(&mut tls).connect().await {
         let verified = tls.ssl().verify_result();
