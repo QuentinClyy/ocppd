@@ -104,7 +104,8 @@ instead.
  "configuration":{"SecurityCtrlr.SecurityProfile":"1","SecurityCtrlr.BasicAuthPassword":"correct-horse-battery"}}
 ```
 
-The CSMS certificate is trusted through the system store, or through
+The CSMS certificate is trusted through the system store (the Keychain on
+macOS), or through
 `SSL_CERT_FILE` (a PEM file that then replaces the system store), plus any
 root the CSMS installs.
 
