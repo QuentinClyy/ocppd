@@ -11,6 +11,7 @@ use crate::protocol::v16::messages::remote_control::{
     UnlockStatus,
 };
 use crate::protocol::v16::messages::transaction::Reason;
+use crate::station::connector::Cable;
 
 impl ChargePoint {
     pub(crate) fn remote_start(
@@ -98,6 +99,9 @@ impl ChargePoint {
         let Some(index) = self.index_of(request.connector_id) else {
             return UnlockStatus::NotSupported;
         };
+        if self.station.connectors[index].cable == Cable::Fixed {
+            return UnlockStatus::NotSupported;
+        }
         if self.station.connectors[index].lock_broken {
             return UnlockStatus::UnlockFailed;
         }

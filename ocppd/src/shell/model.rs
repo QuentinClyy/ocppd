@@ -1,6 +1,6 @@
 use ocppd_core::station::Station;
 use ocppd_core::station::charge::Current;
-use ocppd_core::station::connector::Connector;
+use ocppd_core::station::connector::{Cable, Connector};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -14,6 +14,7 @@ pub struct Model {
     phases: Option<u32>,
     max_output_a: f64,
     current: Current,
+    cable: Cable,
     connectors: usize,
     main_meter: bool,
     data_transfer_vendors: Vec<String>,
@@ -30,6 +31,7 @@ impl Default for Model {
             phases: None,
             max_output_a: 500.0,
             current: Current::Ac,
+            cable: Cable::Fixed,
             connectors: 1,
             main_meter: false,
             data_transfer_vendors: Vec::new(),
@@ -75,6 +77,7 @@ impl Model {
             connectors: vec![
                 Connector {
                     current: self.current,
+                    cable: self.cable,
                     ..Connector::default()
                 };
                 self.connectors

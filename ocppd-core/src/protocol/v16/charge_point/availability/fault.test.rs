@@ -2,6 +2,7 @@ use crate::api::intent::{EvSpec, Intent};
 use crate::fixtures::v16::fake_csms::{Csms, MINUTE, authorize};
 use crate::fixtures::v16::replies::status;
 use crate::protocol::v16::messages::availability::ChargePointStatus;
+use crate::station::connector::Cable;
 use serde_json::json;
 
 fn fault(csms: &mut Csms, now: u64) {
@@ -145,6 +146,7 @@ fn given_broken_lock_and_remote_start_when_ev_plugged_then_connector_lock_failur
 fn given_charging_ev_with_broken_lock_when_connector_unlocked_then_unlock_failed_and_still_charging_per_tc_030()
  {
     let mut csms = Csms::charging(0, EvSpec::default());
+    csms.charge_point.station.connectors[0].cable = Cable::Socket;
     break_lock(&mut csms, MINUTE);
 
     let reply = csms.call(MINUTE, "UnlockConnector", json!({"connectorId": 1}));
@@ -156,6 +158,7 @@ fn given_charging_ev_with_broken_lock_when_connector_unlocked_then_unlock_failed
 #[test]
 fn given_repaired_lock_when_connector_unlocked_then_unlocked_per_tc_030() {
     let mut csms = Csms::charging(0, EvSpec::default());
+    csms.charge_point.station.connectors[0].cable = Cable::Socket;
     break_lock(&mut csms, MINUTE);
     csms.intent(2 * MINUTE, Intent::ClearFault { connector: 1 });
 

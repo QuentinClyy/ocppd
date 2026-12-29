@@ -191,6 +191,10 @@ impl ChargePoint {
         }
         self.stop(out, now, index, Reason::EvDisconnected);
         self.station.connectors[index].unplug_ev(now);
+        let freed = !self.station.connectors[index].occupied();
+        if freed && self.transactions[index] == Transaction::Finished {
+            self.transactions[index] = Transaction::Idle;
+        }
     }
 }
 

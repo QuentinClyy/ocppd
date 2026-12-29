@@ -1,13 +1,23 @@
 use super::charge::{self, Charging, Current, Ev, Sample, Supply};
+use serde::Deserialize;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Connector {
     pub current: Current,
+    pub cable: Cable,
     pub register_wh: f64,
     pub plugged: Option<Plugged>,
     pub cable_without_ev: bool,
     pub fault: Option<Fault>,
     pub lock_broken: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Cable {
+    #[default]
+    Fixed,
+    Socket,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -49,7 +59,7 @@ impl Connector {
 
     pub fn unplug_ev(&mut self, now: u64) {
         self.unplug(now);
-        self.cable_without_ev = true;
+        self.cable_without_ev = self.cable == Cable::Socket;
     }
 
     pub fn occupied(&self) -> bool {

@@ -244,11 +244,7 @@ impl Configuration {
             ),
             (TRANSACTION_MESSAGE_ATTEMPTS, "3", Access::Integer),
             (TRANSACTION_MESSAGE_RETRY_INTERVAL, "60", Access::Integer),
-            (
-                "UnlockConnectorOnEVSideDisconnect",
-                "true",
-                Access::CurrentValueOnly,
-            ),
+            ("UnlockConnectorOnEVSideDisconnect", "true", Access::Boolean),
             (
                 WEB_SOCKET_PING_INTERVAL,
                 &DEFAULT_PING_SECONDS.to_string(),

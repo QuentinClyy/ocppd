@@ -7,6 +7,7 @@ use crate::fixtures::v201::transaction::{
 use crate::protocol::v201::event::EventKind;
 use crate::protocol::v201::messages::availability::ConnectorStatus;
 use crate::protocol::v201::messages::transaction::ChargingState;
+use crate::station::connector::Cable;
 use serde_json::json;
 
 #[test]
@@ -319,6 +320,7 @@ fn given_charging_when_the_ev_suspends_and_resumes_then_both_charging_state_chan
 fn given_charging_when_the_car_unplugs_then_ended_and_occupied_until_the_cable_leaves() {
     let mut run = Run::accepted(1);
     charging(&mut run, 0);
+    run.station.station.connectors[0].cable = Cable::Socket;
 
     intent(&mut run, 60_000, Intent::UnplugEv { connector: 1 });
 

@@ -5,6 +5,7 @@ use crate::api::io::Input;
 use crate::fixtures::v16::fake_csms::{Csms, MINUTE, authorize, register};
 use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::availability::ChargePointStatus;
+use crate::station::connector::Cable;
 use serde_json::{Value, json};
 
 fn three_minutes() -> Csms {
@@ -351,11 +352,22 @@ fn given_nothing_plugged_when_the_ev_suspends_then_rejected() {
 #[test]
 fn given_charging_when_the_car_unplugs_then_stopped_and_finishing_until_the_cable_leaves() {
     let mut csms = Csms::charging(0, EvSpec::default());
+    csms.charge_point.station.connectors[0].cable = Cable::Socket;
 
     csms.intent(MINUTE, Intent::UnplugEv { connector: 1 });
 
     assert_eq!(csms.sent("StopTransaction")[0]["reason"], "EVDisconnected");
     assert_eq!(csms.statuses().last(), Some(&ChargePointStatus::Finishing));
     csms.intent(2 * MINUTE, Intent::Unplug { connector: 1 });
+    assert_eq!(csms.statuses().last(), Some(&ChargePointStatus::Available));
+}
+
+#[test]
+fn given_a_fixed_cable_when_the_car_unplugs_then_stopped_and_available() {
+    let mut csms = Csms::charging(0, EvSpec::default());
+
+    csms.intent(MINUTE, Intent::UnplugEv { connector: 1 });
+
+    assert_eq!(csms.sent("StopTransaction")[0]["reason"], "EVDisconnected");
     assert_eq!(csms.statuses().last(), Some(&ChargePointStatus::Available));
 }
