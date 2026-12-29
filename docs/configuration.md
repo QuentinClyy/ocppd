@@ -35,6 +35,7 @@ security profile gets profile 1 when it has a `ws://` url, else 2.
 | `max_output_a` | `500` | a `dc` station's maximum output current |
 | `current` | `"ac"` | `"ac"` or `"dc"`; a `dc` station needs `phases` 3, and a 2.0.1 one has `cCCS2` connectors |
 | `connectors` | `1` | the number of connectors; a 2.0.1 station has one EVSE per connector |
+| `cable` | `"fixed"` | `"fixed"`: the cable stays on the station, so a 1.6 `UnlockConnector` is `NotSupported` and `unplug_ev` is the same as `unplug`; `"socket"`: the cable can be unplugged from the station too |
 | `main_meter` | `false` | a grid meter for the whole station, sent with clock-aligned values as connector 0 (1.6) or EVSE 0 (2.0.1) |
 | `data_transfer_vendors` | none | vendorIds, in any case, whose DataTransfer the station answers `Accepted`; any other gets `UnknownVendorId`; change it later with `set_data_transfer_vendors` |
 | `jitter` | `true` | spread heartbeats and reconnects; `false` aligns the whole fleet, to test load storms |

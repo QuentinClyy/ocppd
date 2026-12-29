@@ -4,6 +4,7 @@ use crate::fixtures::v16::plugged::plugged;
 use crate::fixtures::v16::replies::status;
 use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::availability::ChargePointStatus;
+use crate::station::connector::Cable;
 use serde_json::{Value, json};
 
 #[test]
@@ -97,12 +98,23 @@ fn given_transaction_42_when_remote_stop_of_42_then_accepted_and_stopped_as_remo
 #[test]
 fn given_charging_ev_when_connector_unlocked_then_unlocked_and_stopped_as_unlock_command() {
     let mut csms = Csms::charging(0, EvSpec::default());
+    csms.charge_point.station.connectors[0].cable = Cable::Socket;
 
     let reply = csms.call(MINUTE, "UnlockConnector", json!({"connectorId": 1}));
 
     assert_eq!(status(reply), "Unlocked");
     assert_eq!(csms.sent("StopTransaction")[0]["reason"], "UnlockCommand");
     assert_eq!(csms.statuses().last(), Some(&ChargePointStatus::Finishing));
+}
+
+#[test]
+fn given_a_fixed_cable_when_connector_unlocked_then_not_supported_and_still_charging() {
+    let mut csms = Csms::charging(0, EvSpec::default());
+
+    let reply = csms.call(MINUTE, "UnlockConnector", json!({"connectorId": 1}));
+
+    assert_eq!(status(reply), "NotSupported");
+    assert!(csms.sent("StopTransaction").is_empty());
 }
 
 #[test]
@@ -211,4 +223,15 @@ fn given_remote_starts_authorized_first_and_no_ev_when_authorized_and_plugged_in
     csms.intent(MINUTE, Intent::PlugIn { connector: 1, ev });
 
     assert_eq!(csms.expect("StartTransaction")["idTag"], "R1");
+}
+
+#[test]
+fn given_booted_charge_point_when_unlock_on_ev_side_disconnect_set_false_then_accepted_per_tc_005()
+{
+    let mut csms = Csms::booted();
+    let change = json!({"key": "UnlockConnectorOnEVSideDisconnect", "value": "false"});
+
+    let reply = csms.call(MINUTE, "ChangeConfiguration", change);
+
+    assert_eq!(status(reply), "Accepted");
 }
