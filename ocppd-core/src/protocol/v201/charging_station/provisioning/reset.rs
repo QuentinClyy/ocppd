@@ -93,8 +93,7 @@ impl ChargingStation {
         };
         self.registration = Registration::Offline;
         self.boot_request.reason = reason;
-        self.outbox
-            .keep(|action, _| crate::protocol::v201::charging_station::kept_offline(action));
+        self.keep_surviving_calls(out, now);
         self.startup_reported = false;
         if reason != BootReason::PowerUp {
             self.security_event(out, now, RESET_OR_REBOOT);

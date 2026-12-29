@@ -143,6 +143,12 @@ impl Outbox {
         });
     }
 
+    pub fn awaits_client_call(&self) -> bool {
+        self.pending
+            .as_ref()
+            .is_some_and(|pending| pending.sent.call.from_client)
+    }
+
     pub fn holds(&self, held: impl Fn(&str, &Value) -> bool) -> bool {
         let pending = self.pending.iter().map(|pending| &pending.sent);
         let queued = self.queue.iter().map(|queued| &queued.sent);
@@ -173,7 +179,7 @@ impl Outbox {
         waiting.filter(|&at| at > 0).min().filter(|_| registered)
     }
 
-    pub fn keep(&mut self, kept: impl Fn(&str, &Value) -> bool) {
+    pub fn keep(&mut self, kept: impl Fn(&str, &Value) -> bool) -> Vec<String> {
         if let Some(Pending { mut sent, .. }) = self.pending.take() {
             sent.attempts = sent.attempts.saturating_sub(1);
             self.queue.push_front(Queued {
@@ -182,8 +188,16 @@ impl Outbox {
                 instructed: false,
             });
         }
-        self.queue
-            .retain(|queued| kept(&queued.sent.call.action, &queued.sent.payload));
+        let mut abandoned = Vec::new();
+        self.queue.retain(|queued| {
+            let call = &queued.sent.call;
+            let survives = kept(&call.action, &queued.sent.payload);
+            if !survives && call.from_client {
+                abandoned.push(call.action.clone());
+            }
+            survives
+        });
+        abandoned
     }
 
     fn is_transaction_message(&self, action: &str) -> bool {

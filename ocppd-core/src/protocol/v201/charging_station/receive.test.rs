@@ -85,3 +85,15 @@ fn given_accepted_station_when_client_sends_an_empty_action_then_rejected_and_no
     assert_eq!(run.events, vec![EventKind::Link(rejected)]);
     assert!(run.calls.is_empty(), "{:?}", run.calls);
 }
+
+#[test]
+fn given_client_call_waiting_for_its_answer_when_disconnected_then_call_abandoned() {
+    let mut run = Run::accepted(300);
+    send(&mut run, "DataTransfer", cost());
+
+    run.input(0, Input::Disconnected);
+
+    let action = "DataTransfer".into();
+    let abandoned = EventKind::Link(LinkEvent::CallAbandoned { action });
+    assert!(run.events.contains(&abandoned), "{:?}", run.events);
+}

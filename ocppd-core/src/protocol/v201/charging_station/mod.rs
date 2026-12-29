@@ -190,7 +190,7 @@ impl ChargingStation {
             Input::Disconnected => {
                 self.reconnect = false;
                 self.disconnected();
-                self.outbox.keep(|action, _| kept_offline(action));
+                self.keep_surviving_calls(&mut out, now);
                 self.mark_queued_offline();
                 self.offline_since = Some(now);
                 self.emit(&mut out, now, EventKind::Link(LinkEvent::Disconnected));
@@ -235,6 +235,13 @@ impl ChargingStation {
             out.push(Output::Send(frame));
         }
         out
+    }
+
+    fn keep_surviving_calls(&mut self, out: &mut Vec<Output>, now: u64) {
+        for action in self.outbox.keep(|action, _| kept_offline(action)) {
+            let kind = LinkEvent::CallAbandoned { action };
+            self.emit(out, now, EventKind::Link(kind));
+        }
     }
 
     fn tick(&mut self, out: &mut Vec<Output>, now: u64) {

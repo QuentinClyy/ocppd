@@ -84,3 +84,47 @@ fn given_accepted_charge_point_when_client_sends_an_empty_action_then_rejected_a
     assert_eq!(kinds(&outputs), vec![EventKind::Link(rejected)]);
     assert!(calls(&outputs).is_empty(), "{outputs:?}");
 }
+
+fn abandoned(action: &str) -> EventKind {
+    let action = action.into();
+    EventKind::Link(LinkEvent::CallAbandoned { action })
+}
+
+#[test]
+fn given_client_call_waiting_for_its_answer_when_disconnected_then_call_abandoned() {
+    let mut charge_point = accepted_charge_point(1_000, 300);
+    send(&mut charge_point, "DataTransfer", cost());
+
+    let outputs = charge_point.handle(3_000, Input::Disconnected);
+
+    assert!(
+        kinds(&outputs).contains(&abandoned("DataTransfer")),
+        "{outputs:?}"
+    );
+}
+
+#[test]
+fn given_client_call_waiting_for_its_answer_when_power_cut_without_backup_then_call_abandoned() {
+    let mut charge_point = accepted_charge_point(1_000, 300);
+    let backup = false;
+    charge_point.handle(1_500, Input::Intent(Intent::BackupPower { backup }));
+    send(&mut charge_point, "DataTransfer", cost());
+
+    let outputs = charge_point.handle(3_000, Input::Intent(Intent::PowerCut));
+
+    assert!(
+        kinds(&outputs).contains(&abandoned("DataTransfer")),
+        "{outputs:?}"
+    );
+}
+
+#[test]
+fn given_accepted_charge_point_when_client_sends_stop_transaction_without_id_then_sent_as_given() {
+    let mut charge_point = accepted_charge_point(1_000, 300);
+    let request = json!({"meterStop": 5});
+
+    let outputs = send(&mut charge_point, "StopTransaction", request.clone());
+
+    let (_, action, payload) = only_call(&outputs);
+    assert_eq!((action.as_str(), payload), ("StopTransaction", request));
+}
