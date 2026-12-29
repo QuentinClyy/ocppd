@@ -138,3 +138,15 @@ func Test_given_a_wide_terminal_when_the_config_tab_shows_then_the_simulator_set
 	}
 	t.Fatalf("no line with both sides in\n%s", strings.Join(lines, "\n"))
 }
+
+func Test_given_a_short_narrow_terminal_when_the_simulator_side_is_picked_then_the_picked_row_shows(t *testing.T) {
+	for _, height := range []int{10, 12, 13, 14} {
+		m, _ := onConfig()
+
+		text := strings.Join(screen(press(m, "tab", "j"), 100, height), "\n")
+
+		if !strings.Contains(text, "data_transfer_vendors") {
+			t.Fatalf("height %d, picked row not in\n%s", height, text)
+		}
+	}
+}

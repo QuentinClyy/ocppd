@@ -29,9 +29,11 @@ func (p Screen) configLines(c Context) []string {
 		body = draw.Besides(ocpp, simulator)
 	} else {
 		ocppRows := max(rows-simulatorRows-1, min(draw.MinPaneRows, rows))
-		body = p.paneLines(ocppSide, c, c.Width, ocppRows, " ")
-		if left := rows - ocppRows - 1; left > 0 {
-			body = append(append(body, ""), p.paneLines(simulatorSide, c, c.Width, left, " ")...)
+		if left := rows - ocppRows - 1; left > 1 {
+			body = append(p.paneLines(ocppSide, c, c.Width, ocppRows, " "), "")
+			body = append(body, p.paneLines(simulatorSide, c, c.Width, left, " ")...)
+		} else {
+			body = p.paneLines(side, c, c.Width, rows, " ")
 		}
 	}
 	lines = append(lines, body...)
