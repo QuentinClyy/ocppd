@@ -6,7 +6,7 @@ use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::availability::ChargePointStatus;
 use crate::protocol::v16::messages::datatypes::id_tag::AuthorizationStatus;
 use crate::protocol::v16::messages::transaction::Reason;
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn plug_in() -> Intent {
     Intent::PlugIn {
@@ -353,4 +353,51 @@ fn given_charging_ev_when_another_tag_swiped_then_rejected_as_transaction_in_pro
 
     assert_eq!(events, intent_rejected(Some(1), "transaction in progress"));
     assert!(csms.sent("StopTransaction").is_empty());
+}
+
+fn charging_with_a_parent_tag() -> Csms {
+    let mut csms = swiped();
+    csms.answer(0, json!({"idTagInfo": {"status": "Accepted"}}));
+    let info = json!({"status": "Accepted", "parentIdTag": "FLEET"});
+    csms.answer(0, json!({"idTagInfo": info, "transactionId": 42}));
+    csms
+}
+
+fn parent_reply(parent: &str) -> Value {
+    json!({"idTagInfo": {"status": "Accepted", "parentIdTag": parent}})
+}
+
+#[test]
+fn given_a_parent_tag_when_another_tag_of_that_parent_swiped_then_authorized_and_stopped_by_it() {
+    let mut csms = charging_with_a_parent_tag();
+
+    csms.intent(MINUTE, authorize("TAG2"));
+    csms.answer(MINUTE, parent_reply("FLEET"));
+
+    let stopped = &csms.sent("StopTransaction")[0];
+    assert_eq!(
+        (&stopped["idTag"], &stopped["reason"]),
+        (&json!("TAG2"), &json!("Local"))
+    );
+}
+
+#[test]
+fn given_a_parent_tag_when_a_tag_of_another_parent_swiped_then_still_charging() {
+    let mut csms = charging_with_a_parent_tag();
+
+    csms.intent(MINUTE, authorize("TAG2"));
+    csms.answer(MINUTE, parent_reply("OTHER"));
+
+    assert!(csms.sent("StopTransaction").is_empty());
+}
+
+#[test]
+fn given_a_failed_authorize_to_stop_when_swiped_again_then_authorize_sent_again() {
+    let mut csms = charging_with_a_parent_tag();
+    csms.intent(MINUTE, authorize("TAG2"));
+    csms.fail(MINUTE);
+
+    csms.intent(MINUTE, authorize("TAG2"));
+
+    assert_eq!(csms.sent("Authorize").len(), 3);
 }

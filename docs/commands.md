@@ -48,7 +48,7 @@ echo '{"command":"spawn","prefix":"CS","count":10,"ocpp":"2.0.1"}' >&3
 | `{"command":"remove","station":"CP1"}` | remove station `CP1`: its connection closes and its id can be spawned again |
 | `{"command":"describe","station":"CP1"}` | answer with a `station_described` line (below): the station's model, CSMS url and configuration |
 | `{"command":"plug_in","station":"CP1","connector":1}` | plug an EV into connector 1 |
-| `{"command":"authorize","station":"CP1","id_tag":"TAG1"}` | present a card; a transaction starts once the CSMS accepts it and an EV is plugged in (`"connector":1` picks the connector); presenting the tag of a running transaction stops it, with reason `Local` |
+| `{"command":"authorize","station":"CP1","id_tag":"TAG1"}` | present a card; a transaction starts once the CSMS accepts it and an EV is plugged in (`"connector":1` picks the connector); presenting the tag of a running transaction, or on 1.6 another tag with the same parent tag, stops it, with reason `Local` |
 | `{"command":"stop","station":"CP1","connector":1}` | stop the transaction from the station |
 | `{"command":"suspend_ev","station":"CP1","connector":1}` | the EV stops drawing power and reports `SuspendedEV`; the transaction stays open |
 | `{"command":"resume_ev","station":"CP1","connector":1}` | the EV draws power again |

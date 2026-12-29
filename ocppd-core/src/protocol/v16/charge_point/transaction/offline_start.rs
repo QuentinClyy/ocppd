@@ -33,6 +33,7 @@ impl ChargePoint {
         {
             *id = Some(transaction_id);
         }
+        self.keep_parent(index, response.id_tag_info.parent_id_tag);
         let kind = EventKind::TransactionStarted {
             connector: index as u32 + 1,
             transaction_id,
