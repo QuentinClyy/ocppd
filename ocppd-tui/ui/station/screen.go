@@ -55,7 +55,10 @@ func (p Screen) Update(msg tea.Msg, s fleet.Station, rows int) Result {
 	case "esc", "q":
 		return Result{}
 	case "tab", "shift+tab":
-		p.tab = configTab - p.tab
+		if p.tab == configTab {
+			break
+		}
+		p.tab = configTab
 		return Result{Screen: &p}
 	case "h", "left":
 		p.tab = detailsTab

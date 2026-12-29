@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-const configured = `{"station":"CP1","at":1,"kind":"station_described","ocpp":"1.6","vendor":"ocppd","model":"sim","firmware_version":"0.3.1","csms":"ws://csms/CP1","configuration":[` +
+const configured = `{"station":"CP1","at":1,"kind":"station_described","ocpp":"1.6","vendor":"ocppd","model":"sim","firmware_version":"0.3.1","csms":"ws://csms/CP1","data_transfer_vendors":["com.example"],"configuration":[` +
 	`{"key":"AuthorizationKey","readonly":false},` +
 	`{"key":"HeartbeatInterval","readonly":false,"value":"300"},` +
 	`{"key":"LocalAuthorizeOffline","readonly":false,"value":"true"},` +
@@ -19,12 +19,12 @@ func onConfig() (Model, *[]string) {
 	return m, sent
 }
 
-func Test_given_details_open_when_tab_then_the_config_tab_lists_every_key(t *testing.T) {
+func Test_given_details_open_when_tab_then_the_config_tab_lists_every_key_and_the_simulator_settings(t *testing.T) {
 	m, _ := onConfig()
 
 	text := strings.Join(screen(m, 100, 30), "\n")
 
-	for _, want := range []string{"1 / 5", "csms", "ws://csms", "HeartbeatInterval", "300", "write-only", "NumberOfConnectors"} {
+	for _, want := range []string{"1 / 4", "HeartbeatInterval", "300", "write-only", "NumberOfConnectors", "SIMULATOR", "ws://csms", "data_transfer_vendors", "com.example"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("no %q in\n%s", want, text)
 		}
@@ -34,7 +34,7 @@ func Test_given_details_open_when_tab_then_the_config_tab_lists_every_key(t *tes
 func Test_given_a_boolean_key_when_space_then_its_opposite_is_configured(t *testing.T) {
 	m, sent := onConfig()
 
-	press(m, "j", "j", "j", "space")
+	press(m, "j", "j", "space")
 
 	want := `{"command":"configure","key":"LocalAuthorizeOffline","station":"CP1","value":"false"}`
 	if len(*sent) != 1 || (*sent)[0] != want {
@@ -97,10 +97,44 @@ func Test_given_a_station_that_is_not_up_when_a_read_only_key_is_edited_then_con
 func Test_given_a_station_that_is_not_up_when_the_csms_row_is_edited_then_set_csms_is_sent_without_the_id(t *testing.T) {
 	m, sent := onConfig()
 
-	press(m, keys([]string{"enter", "ctrl+u"}, typed("ws://other"), []string{"enter"})...)
+	press(m, keys([]string{"tab", "enter", "ctrl+u"}, typed("ws://other"), []string{"enter"})...)
 
 	want := `{"command":"set_csms","station":"CP1","url":"ws://other"}`
 	if len(*sent) != 1 || (*sent)[0] != want {
 		t.Fatalf("got %v", *sent)
 	}
+}
+
+func Test_given_the_simulator_side_when_the_vendors_are_edited_then_the_listed_ones_are_sent(t *testing.T) {
+	m, sent := onConfig()
+
+	press(m, keys([]string{"tab", "j", "enter", "ctrl+u"}, typed("com.a, ,com.b"), []string{"enter"})...)
+
+	want := `{"command":"set_data_transfer_vendors","station":"CP1","vendors":["com.a","com.b"]}`
+	if len(*sent) != 1 || (*sent)[0] != want {
+		t.Fatalf("got %v", *sent)
+	}
+}
+
+func Test_given_the_config_tab_when_the_vendors_change_then_the_station_is_described_again(t *testing.T) {
+	m, sent := onConfig()
+
+	receive(m, `{"station":"CP1","at":2,"kind":"data_transfer_vendors_changed","vendors":[]}`)
+
+	if len(*sent) != 1 || (*sent)[0] != `{"command":"describe","station":"CP1"}` {
+		t.Fatalf("got %v", *sent)
+	}
+}
+
+func Test_given_a_wide_terminal_when_the_config_tab_shows_then_the_simulator_settings_sit_beside_the_keys(t *testing.T) {
+	m, _ := onConfig()
+
+	lines := screen(m, 160, 30)
+
+	for _, line := range lines {
+		if strings.Contains(line, "AuthorizationKey") && strings.Contains(line, "csms") {
+			return
+		}
+	}
+	t.Fatalf("no line with both sides in\n%s", strings.Join(lines, "\n"))
 }

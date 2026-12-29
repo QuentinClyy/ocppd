@@ -70,6 +70,10 @@ func SetCsms(station, url string) string {
 	return Encode(map[string]any{"command": "set_csms", "station": station, "url": url})
 }
 
+func SetDataTransferVendors(station string, vendors []string) string {
+	return Encode(map[string]any{"command": "set_data_transfer_vendors", "station": station, "vendors": vendors})
+}
+
 func SetDefaultCsms(ws, wss string) string {
 	return Encode(map[string]any{"command": "set_default_csms", "url": map[string]string{"ws": ws, "wss": wss}})
 }

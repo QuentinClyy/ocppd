@@ -22,13 +22,14 @@ func (s setting) text() string {
 }
 
 type description struct {
-	Kind            string
-	Station         string
-	Vendor          string
-	Model           string
-	FirmwareVersion string `json:"firmware_version"`
-	Csms            string
-	Configuration   []setting
+	Kind                string
+	Station             string
+	Vendor              string
+	Model               string
+	FirmwareVersion     string `json:"firmware_version"`
+	Csms                string
+	DataTransferVendors []string `json:"data_transfer_vendors"`
+	Configuration       []setting
 }
 
 func parseDescription(line string) (description, bool) {
@@ -81,7 +82,7 @@ func (p Screen) Observe(line string) (Screen, []string) {
 		if c.Connector == nil {
 			p.config.err = c.Reason
 		}
-	case "csms_changed":
+	case "csms_changed", "data_transfer_vendors_changed":
 		p.config.err = ""
 		return p, []string{command.Describe(c.Station)}
 	case "configuration_changed", "variable_changed":

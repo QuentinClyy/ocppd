@@ -21,7 +21,8 @@ terminal's own.
 - **enter** in the log opens the line in full, a frame as indented JSON.
   **esc** closes it.
 - **Space** opens a station: its connectors, its last events and, with **l**,
-  its configuration. Grey keys are
+  its configuration, beside or under what only ocppd uses (the CSMS url,
+  `data_transfer_vendors`); **tab** moves between them. Grey keys are
   [read-only](configuration.md#read-only-settings) while the station is up.
 - **x** opens the actions: faults, offline, power cut, backup power and failed
   transfers. Press the letter of one to run it. Most letters also work without
