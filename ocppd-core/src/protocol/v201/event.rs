@@ -7,7 +7,9 @@ use crate::protocol::v201::messages::firmware::FirmwareStatus;
 use crate::protocol::v201::messages::provisioning::boot::RegistrationStatus;
 use crate::protocol::v201::messages::provisioning::reset::ResetType;
 use crate::protocol::v201::messages::security::certificates::InstallCertificateUse;
-use crate::protocol::v201::messages::transaction::{TransactionEventType, TriggerReason};
+use crate::protocol::v201::messages::transaction::{
+    ChargingState, TransactionEventType, TriggerReason,
+};
 use crate::station::electrical::Meter;
 use serde::Serialize;
 
@@ -41,6 +43,7 @@ pub enum EventKind {
         transaction_id: String,
         event_type: TransactionEventType,
         trigger_reason: TriggerReason,
+        charging_state: ChargingState,
     },
     MeterSample {
         evse: u32,

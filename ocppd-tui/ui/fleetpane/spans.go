@@ -82,7 +82,10 @@ func summary(s fleet.Station) (string, lipgloss.Style) {
 }
 
 func isCharging(c fleet.Connector) bool {
-	return c.Sampled && c.PowerW > 0
+	if c.ChargingState != "" {
+		return c.ChargingState == "Charging"
+	}
+	return c.Sampled && c.PowerW > 0 || c.Status == "Charging" && c.Transaction != ""
 }
 
 func stationKW(s fleet.Station) string {

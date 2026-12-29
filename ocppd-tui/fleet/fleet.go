@@ -3,13 +3,14 @@ package fleet
 import "slices"
 
 type Connector struct {
-	ID          int
-	Status      string
-	Transaction string
-	PowerW      float64
-	Soc         float64
-	MeterWh     float64
-	Sampled     bool
+	ID            int
+	Status        string
+	Transaction   string
+	ChargingState string
+	PowerW        float64
+	Soc           float64
+	MeterWh       float64
+	Sampled       bool
 }
 
 type Station struct {
@@ -83,7 +84,7 @@ func (f *Fleet) apply(e event) {
 		s.connector(e.slot()).Transaction = e.transaction()
 	case "transaction_event":
 		c := s.connector(e.slot())
-		c.Transaction = e.transaction()
+		c.Transaction, c.ChargingState = e.transaction(), e.ChargingState
 		if e.EventType == "Ended" {
 			c.idle()
 		}
@@ -119,7 +120,7 @@ func (s *Station) connector(id int) *Connector {
 }
 
 func (c *Connector) idle() {
-	c.Transaction, c.PowerW, c.Sampled = "", 0, false
+	c.Transaction, c.ChargingState, c.PowerW, c.Sampled = "", "", 0, false
 }
 
 func version(e event) string {
