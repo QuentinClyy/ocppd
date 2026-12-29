@@ -46,6 +46,11 @@ impl ChargePoint {
     }
 
     fn call_succeeded(&mut self, out: &mut Vec<Output>, now: u64, call: &Call, payload: Value) {
+        if call.from_client {
+            let action = call.action.clone();
+            let kind = LinkEvent::CallAnswered { action, payload };
+            return self.emit(out, now, EventKind::Link(kind));
+        }
         match call.action.as_str() {
             "BootNotification" => self.booted(out, now, payload),
             "SignCertificate" => self.sign_certificate_reply(out, now, payload),
@@ -56,6 +61,9 @@ impl ChargePoint {
     }
 
     pub(super) fn call_failed(&mut self, out: &mut Vec<Output>, now: u64, sent: Sent) {
+        if sent.call.from_client {
+            return;
+        }
         let Some(sent) = self.retry_transaction_message(out, now, sent) else {
             return;
         };
@@ -68,3 +76,7 @@ impl ChargePoint {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "receive.test.rs"]
+mod tests;

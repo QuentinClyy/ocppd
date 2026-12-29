@@ -17,6 +17,7 @@ pub struct Outbox {
 pub struct Call {
     pub action: String,
     pub connector_id: u32,
+    pub from_client: bool,
 }
 
 pub struct Sent {
@@ -58,7 +59,21 @@ impl Outbox {
         let call = Call {
             action: action.to_owned(),
             connector_id,
+            from_client: false,
         };
+        self.enqueue(call, payload);
+    }
+
+    pub fn push_from_client(&mut self, action: &str, payload: Value) {
+        let call = Call {
+            action: action.to_owned(),
+            connector_id: 0,
+            from_client: true,
+        };
+        self.enqueue(call, payload);
+    }
+
+    fn enqueue(&mut self, call: Call, payload: Value) {
         let sent = Sent {
             call,
             attempts: 0,

@@ -4,6 +4,7 @@ use crate::api::io::Output;
 use crate::protocol::v16::charge_point::ChargePoint;
 use crate::protocol::v16::messages::transaction::Reason;
 use crate::wire::ci_string::CiString;
+use serde_json::Value;
 
 impl ChargePoint {
     pub(crate) fn intent(&mut self, out: &mut Vec<Output>, now: u64, intent: Intent) {
@@ -30,6 +31,16 @@ impl ChargePoint {
         }
         if let Intent::Configure { key, value } = &intent {
             return self.configure_locally(out, now, key, value);
+        }
+        if let Intent::Send { action, .. } = &intent
+            && action.trim().is_empty()
+        {
+            return self.reject(out, now, None, "send needs an action");
+        }
+        if let Intent::Send { action, payload } = intent {
+            return self
+                .outbox
+                .push_from_client(&action, Value::Object(payload));
         }
         if let Intent::BackupPower { backup } = intent {
             return self.backup_power = backup;
@@ -58,7 +69,8 @@ impl ChargePoint {
             | Intent::Shutdown
             | Intent::FailTransfer { .. }
             | Intent::Configure { .. }
-            | Intent::BackupPower { .. } => {}
+            | Intent::BackupPower { .. }
+            | Intent::Send { .. } => {}
         }
     }
 
