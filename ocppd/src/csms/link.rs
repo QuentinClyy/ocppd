@@ -13,7 +13,7 @@ use ocppd_core::protocol::{v16, v201};
 use ocppd_core::station::jitter::fraction;
 use ocppd_core::wire::frame;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tokio::net::TcpStream;
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::oneshot;
 use tokio::time::{Instant, sleep, sleep_until};
@@ -22,14 +22,18 @@ use tokio_tungstenite::tungstenite::handshake::client::Request;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use tokio_tungstenite::tungstenite::{self, Message};
-use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, client_async_tls_with_config};
+use tokio_tungstenite::{WebSocketStream, client_async_with_config};
 
 const RECONNECT_DELAY: Duration = Duration::from_secs(5);
 const MAX_RECONNECT_DELAY: Duration = Duration::from_secs(300);
 const READ_BUFFER_BYTES: usize = 4 * 1024;
 const CERTIFICATE_REFUSED: &str = "certificate verify failed";
 
-type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
+trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}
+
+impl<S: AsyncRead + AsyncWrite + Unpin + Send> Stream for S {}
+
+type Socket = WebSocketStream<Box<dyn Stream>>;
 
 pub enum Order {
     Intent(Intent, Option<Ticket>),
@@ -208,10 +212,6 @@ async fn connect(url: &str, protocol: &Protocol) -> Result<Socket, String> {
         protocol.basic_auth_password(),
     );
     let request = request.map_err(|err| err.to_string())?;
-    let tls = match secure {
-        true => Some(tls::connector(protocol).map_err(|err| err.to_string())?),
-        false => None,
-    };
     let host = request
         .uri()
         .host()
@@ -225,7 +225,15 @@ async fn connect(url: &str, protocol: &Protocol) -> Result<Socket, String> {
     let stream = ports::dial(&host, port)
         .await
         .map_err(|err| tungstenite::Error::Io(err).to_string())?;
-    let connected = client_async_tls_with_config(request, stream, Some(socket_config()), tls).await;
+    let stream: Box<dyn Stream> = match secure {
+        true => {
+            let roots = protocol.csms_roots();
+            let client = protocol.client_certificate();
+            Box::new(tls::connect(&host, stream, &roots, client).await?)
+        }
+        false => Box::new(stream),
+    };
+    let connected = client_async_with_config(request, stream, Some(socket_config())).await;
     let (socket, _) = connected.map_err(|err| err.to_string())?;
     Ok(socket)
 }
