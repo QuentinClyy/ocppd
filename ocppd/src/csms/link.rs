@@ -229,7 +229,8 @@ async fn connect(url: &str, protocol: &Protocol) -> Result<Socket, String> {
         true => {
             let roots = protocol.csms_roots();
             let client = protocol.client_certificate();
-            Box::new(tls::connect(&host, stream, &roots, client).await?)
+            let wildcards = protocol.allows_wildcard_certificates();
+            Box::new(tls::connect(&host, stream, &roots, client, wildcards).await?)
         }
         false => Box::new(stream),
     };

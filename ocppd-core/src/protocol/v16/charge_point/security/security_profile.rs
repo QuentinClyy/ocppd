@@ -1,6 +1,6 @@
 use crate::protocol::v16::charge_point::ChargePoint;
 use crate::protocol::v16::charge_point::provisioning::configuration::{
-    AUTHORIZATION_KEY, SECURITY_PROFILE, hex, hex_encode,
+    ALLOW_CSMS_TLS_WILDCARDS, AUTHORIZATION_KEY, SECURITY_PROFILE, hex, hex_encode,
 };
 use crate::protocol::v16::messages::provisioning::configuration::{
     ChangeConfigurationRequest, ConfigurationStatus,
@@ -40,6 +40,10 @@ impl ChargePoint {
     pub fn requires_tls(&self) -> bool {
         let profile = self.configuration.number(SECURITY_PROFILE);
         profile.is_some_and(|profile| profile >= TLS_FROM_PROFILE)
+    }
+
+    pub fn allows_wildcard_certificates(&self) -> bool {
+        self.configuration.flag(ALLOW_CSMS_TLS_WILDCARDS)
     }
 
     pub fn requires_client_certificate(&self) -> bool {

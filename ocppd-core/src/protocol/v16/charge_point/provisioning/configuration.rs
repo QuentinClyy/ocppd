@@ -9,6 +9,7 @@ use crate::station::charge::Current;
 use crate::wire::ci_string::{CiString, TooLong};
 use serde_json::Value;
 
+pub const ALLOW_CSMS_TLS_WILDCARDS: &str = "AllowCSMSTLSWildcards";
 pub const AUTHORIZATION_CACHE_ENABLED: &str = "AuthorizationCacheEnabled";
 pub const AUTHORIZATION_KEY: &str = "AuthorizationKey";
 pub const AUTHORIZE_REMOTE_TX_REQUESTS: &str = "AuthorizeRemoteTxRequests";
@@ -126,6 +127,11 @@ impl Configuration {
         let measurand_count = supported.len().to_string();
         let phase_rotation_count = (connectors + 1).to_string();
         let table = [
+            (
+                ALLOW_CSMS_TLS_WILDCARDS,
+                "false",
+                Access::ReadOnly(Shape::Boolean),
+            ),
             (AUTHORIZATION_CACHE_ENABLED, "true", Access::Boolean),
             (AUTHORIZATION_KEY, "", Access::WriteOnly),
             (AUTHORIZE_REMOTE_TX_REQUESTS, "false", Access::Boolean),

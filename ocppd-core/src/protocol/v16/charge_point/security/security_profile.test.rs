@@ -325,3 +325,17 @@ fn given_spawn_password_when_the_csms_sets_an_authorization_key_then_the_key_rep
         Some(b"0123456789abcdef".to_vec())
     );
 }
+
+#[test]
+fn given_a_new_charge_point_then_wildcard_certificates_refused_until_allowed_at_spawn() {
+    let mut csms = Csms::booted();
+    let refused = csms.charge_point.allows_wildcard_certificates();
+    let by_csms = csms.configure(0, "AllowCSMSTLSWildcards", "true");
+    csms.disconnect(0);
+
+    csms.charge_point.configure("AllowCSMSTLSWildcards", "true");
+
+    assert!(!refused);
+    assert_eq!(by_csms, "Rejected");
+    assert!(csms.charge_point.allows_wildcard_certificates());
+}
