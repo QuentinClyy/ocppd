@@ -147,7 +147,7 @@ impl Protocol {
     pub fn allows_wildcard_certificates(&self) -> bool {
         match self {
             Protocol::V16(charge_point) => charge_point.allows_wildcard_certificates(),
-            Protocol::V201(_) => true,
+            Protocol::V201(charging_station) => charging_station.allows_wildcard_certificates(),
         }
     }
 

@@ -128,11 +128,7 @@ impl Configuration {
         let measurand_count = supported.len().to_string();
         let phase_rotation_count = (connectors + 1).to_string();
         let table = [
-            (
-                ALLOW_CSMS_TLS_WILDCARDS,
-                "false",
-                Access::ReadOnly(Shape::Boolean),
-            ),
+            (ALLOW_CSMS_TLS_WILDCARDS, "false", Access::Boolean),
             (AUTHORIZATION_CACHE_ENABLED, "true", Access::Boolean),
             (AUTHORIZATION_KEY, "", Access::WriteOnly),
             (AUTHORIZE_REMOTE_TX_REQUESTS, "false", Access::Boolean),

@@ -12,6 +12,7 @@ use serde_json::json;
 
 pub const SECURITY_CTRLR: &str = "SecurityCtrlr";
 pub const SECURITY_PROFILE: &str = "SecurityProfile";
+pub const ALLOW_CSMS_TLS_WILDCARDS: &str = "AllowCSMSTLSWildcards";
 pub const BASIC_AUTH_PASSWORD: &str = "BasicAuthPassword";
 pub const CERTIFICATE_ENTRIES: &str = "CertificateEntries";
 pub const ORGANIZATION_NAME: &str = "OrganizationName";
@@ -92,6 +93,13 @@ impl ChargingStation {
 
     pub fn requires_tls(&self) -> bool {
         self.connecting_security_profile() >= TLS_FROM_PROFILE
+    }
+
+    pub fn allows_wildcard_certificates(&self) -> bool {
+        let allowed = self
+            .device_model
+            .value(SECURITY_CTRLR, ALLOW_CSMS_TLS_WILDCARDS);
+        allowed == Some("true")
     }
 
     pub fn requires_client_certificate(&self) -> bool {

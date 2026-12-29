@@ -81,8 +81,8 @@ station's first network profile, so the next connection uses it.
 
 ## Security profiles
 
-A 1.6 station refuses a wildcard CSMS certificate unless spawned with
-`"configuration":{"AllowCSMSTLSWildcards":"true"}`.
+A station refuses a wildcard CSMS certificate unless `AllowCSMSTLSWildcards`
+(1.6) or `SecurityCtrlr.AllowCSMSTLSWildcards` (2.0.1) is `true`.
 
 | Profile | Transport | Authentication |
 |---|---|---|

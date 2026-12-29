@@ -276,3 +276,19 @@ fn given_reported_refused_certificate_when_another_outage_refuses_it_then_report
 
     assert_eq!(refused_certificate_events(&run).len(), 2);
 }
+
+#[test]
+fn given_a_new_station_then_wildcard_certificates_refused_until_the_csms_allows_them() {
+    let mut run = booted_new();
+    let refused = run.station.allows_wildcard_certificates();
+    let data = json!({"component": {"name": "SecurityCtrlr"}, "variable": {"name": "AllowCSMSTLSWildcards"}, "attributeValue": "true"});
+
+    let result = run.result(0, "SetVariables", json!({"setVariableData": [data]}));
+
+    assert!(!refused);
+    assert_eq!(
+        result["setVariableResult"][0]["attributeStatus"],
+        "Accepted"
+    );
+    assert!(run.station.allows_wildcard_certificates());
+}
