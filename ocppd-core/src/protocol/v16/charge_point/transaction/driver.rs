@@ -65,6 +65,7 @@ impl ChargePoint {
             Intent::PlugIn { ev, .. } => self.plug_in(out, now, index, ev),
             Intent::Stop { .. } => self.stop_by_driver(out, now, index),
             Intent::Unplug { .. } => self.unplug(out, now, index),
+            Intent::UnplugEv { .. } => self.unplug_ev(out, now, index),
             Intent::Fault { .. } => self.fault(out, now, index),
             Intent::ClearFault { .. } => self.station.connectors[index].repair(),
             Intent::LockFailure { .. } => self.station.connectors[index].lock_broken = true,
@@ -167,7 +168,7 @@ impl ChargePoint {
     }
 
     fn unplug(&mut self, out: &mut Vec<Output>, now: u64, index: usize) {
-        if self.station.connectors[index].plugged.is_none() {
+        if !self.station.connectors[index].occupied() {
             return self.reject(out, now, Some(index as u32 + 1), "nothing plugged in");
         }
         self.stop(out, now, index, Reason::EvDisconnected);
@@ -175,6 +176,14 @@ impl ChargePoint {
         if self.transactions[index] == Transaction::Finished {
             self.transactions[index] = Transaction::Idle;
         }
+    }
+
+    fn unplug_ev(&mut self, out: &mut Vec<Output>, now: u64, index: usize) {
+        if self.station.connectors[index].plugged.is_none() {
+            return self.reject(out, now, Some(index as u32 + 1), "nothing plugged in");
+        }
+        self.stop(out, now, index, Reason::EvDisconnected);
+        self.station.connectors[index].unplug_ev(now);
     }
 }
 

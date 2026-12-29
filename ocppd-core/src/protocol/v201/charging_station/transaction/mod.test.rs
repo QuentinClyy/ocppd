@@ -5,6 +5,7 @@ use crate::fixtures::v201::transaction::{
     accept, charging, configure, events, intent, plug_in, s, summaries, summary, swipe,
 };
 use crate::protocol::v201::event::EventKind;
+use crate::protocol::v201::messages::availability::ConnectorStatus;
 use crate::protocol::v201::messages::transaction::ChargingState;
 use serde_json::json;
 
@@ -312,4 +313,19 @@ fn given_charging_when_the_ev_suspends_and_resumes_then_both_charging_state_chan
             s("Updated", "ChargingStateChanged", json!("Charging")),
         ]
     );
+}
+
+#[test]
+fn given_charging_when_the_car_unplugs_then_ended_and_occupied_until_the_cable_leaves() {
+    let mut run = Run::accepted(1);
+    charging(&mut run, 0);
+
+    intent(&mut run, 60_000, Intent::UnplugEv { connector: 1 });
+
+    let ended = events(&run).pop().unwrap();
+    assert_eq!(ended["eventType"], "Ended");
+    assert_eq!(ended["transactionInfo"]["stoppedReason"], "EVDisconnected");
+    assert_eq!(run.station.connector_status(0), ConnectorStatus::Occupied);
+    intent(&mut run, 120_000, Intent::Unplug { connector: 1 });
+    assert_eq!(run.station.connector_status(0), ConnectorStatus::Available);
 }

@@ -75,9 +75,17 @@ impl ChargingStation {
                 }
                 self.settle(out, now, index, TriggerReason::CablePluggedIn);
             }
-            Intent::Unplug { .. } if !plugged => self.reject(out, now, evse, "nothing plugged in"),
-            Intent::Unplug { .. } => {
-                self.station.connectors[index].unplug(now);
+            Intent::Unplug { .. } if !self.station.connectors[index].occupied() => {
+                self.reject(out, now, evse, "nothing plugged in")
+            }
+            Intent::UnplugEv { .. } if !plugged => {
+                self.reject(out, now, evse, "nothing plugged in")
+            }
+            Intent::Unplug { .. } | Intent::UnplugEv { .. } => {
+                match intent {
+                    Intent::UnplugEv { .. } => self.station.connectors[index].unplug_ev(now),
+                    _ => self.station.connectors[index].unplug(now),
+                }
                 if self
                     .device_model
                     .value(TX_CTRLR, STOP_TX_ON_EV_SIDE_DISCONNECT)

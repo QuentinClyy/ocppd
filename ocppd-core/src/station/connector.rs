@@ -5,6 +5,7 @@ pub struct Connector {
     pub current: Current,
     pub register_wh: f64,
     pub plugged: Option<Plugged>,
+    pub cable_without_ev: bool,
     pub fault: Option<Fault>,
     pub lock_broken: bool,
 }
@@ -29,6 +30,7 @@ impl Connector {
             soc,
             charging: None,
         });
+        self.cable_without_ev = false;
         if self.lock_broken {
             self.fault = Some(Fault::ConnectorLock);
         }
@@ -42,6 +44,16 @@ impl Connector {
     pub fn unplug(&mut self, now: u64) {
         self.stop_charging(now);
         self.plugged = None;
+        self.cable_without_ev = false;
+    }
+
+    pub fn unplug_ev(&mut self, now: u64) {
+        self.unplug(now);
+        self.cable_without_ev = true;
+    }
+
+    pub fn occupied(&self) -> bool {
+        self.plugged.is_some() || self.cable_without_ev
     }
 
     pub fn start_charging(&mut self, now: u64, supply: Supply, limit_w: f64) {

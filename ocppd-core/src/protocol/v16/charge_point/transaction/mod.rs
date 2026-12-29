@@ -296,8 +296,8 @@ impl ChargePoint {
 
     fn transaction_ended(&mut self, index: usize) {
         self.charging_profiles.end_transaction(index as u32 + 1);
-        let plugged = self.station.connectors[index].plugged.is_some();
-        self.transactions[index] = if plugged {
+        let occupied = self.station.connectors[index].occupied();
+        self.transactions[index] = if occupied {
             Transaction::Finished
         } else {
             Transaction::Idle

@@ -205,7 +205,7 @@ impl ChargePoint {
         if self.is_reserved(index) && deciding {
             return ChargePointStatus::Reserved;
         }
-        if connector.plugged.is_none() {
+        if !connector.occupied() {
             return ChargePointStatus::Available;
         }
         match self.transactions[index] {

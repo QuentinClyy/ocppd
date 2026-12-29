@@ -22,6 +22,9 @@ pub enum Intent {
     Unplug {
         connector: u32,
     },
+    UnplugEv {
+        connector: u32,
+    },
     Fault {
         connector: u32,
     },
@@ -81,6 +84,7 @@ impl Intent {
             Intent::PlugIn { connector, .. }
             | Intent::Stop { connector }
             | Intent::Unplug { connector }
+            | Intent::UnplugEv { connector }
             | Intent::Fault { connector }
             | Intent::ClearFault { connector }
             | Intent::LockFailure { connector }

@@ -347,3 +347,15 @@ fn given_nothing_plugged_when_the_ev_suspends_then_rejected() {
         EventKind::Link(LinkEvent::IntentRejected { reason, .. }) if reason == "nothing plugged in"
     )));
 }
+
+#[test]
+fn given_charging_when_the_car_unplugs_then_stopped_and_finishing_until_the_cable_leaves() {
+    let mut csms = Csms::charging(0, EvSpec::default());
+
+    csms.intent(MINUTE, Intent::UnplugEv { connector: 1 });
+
+    assert_eq!(csms.sent("StopTransaction")[0]["reason"], "EVDisconnected");
+    assert_eq!(csms.statuses().last(), Some(&ChargePointStatus::Finishing));
+    csms.intent(2 * MINUTE, Intent::Unplug { connector: 1 });
+    assert_eq!(csms.statuses().last(), Some(&ChargePointStatus::Available));
+}
