@@ -26,13 +26,16 @@ Transaction messages are queued while offline and retried as
 ## Not supported
 
 - Reservations on connector 0 (`ReserveConnectorZeroSupported` is false).
-- A main meter.
 - Offline transactions for unknown id tags (`AllowOfflineTxForUnknownId` is
   not offered).
 - `minChargingRate` is ignored, and the authorization cache has no size limit.
 
 ## Known gaps
 
+- `UnlockConnectorOnEVSideDisconnect` is accepted but ignored: it never locks
+  the cable.
+  - To close: with `false`, keep a `socket` cable locked after `unplug_ev`,
+    until a card or `UnlockConnector`.
 - An unanswered SignCertificate is not resent. CertificateSigned does not check
   the certificate's subject.
 - SetChargingProfile does not validate the schedule's content.
