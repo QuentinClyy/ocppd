@@ -5,6 +5,7 @@ use crate::api::io::Output;
 use crate::protocol::v16::charge_point::ChargePoint;
 use crate::protocol::v16::event::EventKind;
 use crate::protocol::v16::messages::transaction::Reason;
+use crate::station::connector::Cable;
 use crate::wire::ci_string::CiString;
 use serde_json::Value;
 
@@ -98,6 +99,10 @@ impl ChargePoint {
             Ok(described) => connector.plug_in(described, ev.soc),
             Err(reason) => return self.reject(out, now, Some(index as u32 + 1), reason),
         }
+        let resumes = matches!(self.transactions[index], Transaction::Active { .. });
+        if resumes && !self.faulted(index) {
+            self.supply_power(now, index);
+        }
         self.start_held(out, now);
     }
 
@@ -178,6 +183,18 @@ impl ChargePoint {
         if !self.station.connectors[index].occupied() {
             return self.reject(out, now, Some(index as u32 + 1), "nothing plugged in");
         }
+        if !self.stops_on_ev_disconnect() {
+            let locked = matches!(
+                self.transactions[index],
+                Transaction::Starting { .. } | Transaction::Active { .. }
+            );
+            if locked && self.station.connectors[index].cable == Cable::Socket {
+                return self.reject(out, now, Some(index as u32 + 1), "cable locked");
+            }
+            if matches!(self.transactions[index], Transaction::Active { .. }) {
+                return self.disconnect_car(now, index);
+            }
+        }
         self.stop(out, now, index, Reason::EvDisconnected);
         self.station.connectors[index].unplug(now);
         if self.transactions[index] == Transaction::Finished {
@@ -189,12 +206,22 @@ impl ChargePoint {
         if self.station.connectors[index].plugged.is_none() {
             return self.reject(out, now, Some(index as u32 + 1), "nothing plugged in");
         }
+        if !self.stops_on_ev_disconnect()
+            && matches!(self.transactions[index], Transaction::Active { .. })
+        {
+            return self.disconnect_car(now, index);
+        }
         self.stop(out, now, index, Reason::EvDisconnected);
         self.station.connectors[index].unplug_ev(now);
         let freed = !self.station.connectors[index].occupied();
         if freed && self.transactions[index] == Transaction::Finished {
             self.transactions[index] = Transaction::Idle;
         }
+    }
+
+    fn disconnect_car(&mut self, now: u64, index: usize) {
+        self.station.connectors[index].unplug_ev(now);
+        self.reported[index + 1] = None;
     }
 }
 
