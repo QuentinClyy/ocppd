@@ -192,9 +192,14 @@ impl ChargePoint {
             "CertificateSigned" => answer(payload, |request: CertificateSignedRequest| {
                 self.certificate_signed(out, now, request)
             }),
-            "DataTransfer" => answer(payload, |_: DataTransferRequest| DataTransferResponse {
-                status: DataTransferStatus::UnknownVendorId,
-                data: None,
+            "DataTransfer" => answer(payload, |request: DataTransferRequest| {
+                let vendor_id = request.vendor_id.as_str();
+                let status = if self.station.accepts_data_transfer_from(vendor_id) {
+                    DataTransferStatus::Accepted
+                } else {
+                    DataTransferStatus::UnknownVendorId
+                };
+                DataTransferResponse { status, data: None }
             }),
             _ => Err((
                 ErrorCode::NotImplemented,

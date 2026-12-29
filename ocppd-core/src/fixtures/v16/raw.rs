@@ -20,6 +20,7 @@ pub fn station() -> Station {
         max_output_a: 500.0,
         jitter: false,
         main_meter: false,
+        data_transfer_vendors: Vec::new(),
         connectors: vec![Connector::default()],
     }
 }

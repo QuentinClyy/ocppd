@@ -23,7 +23,8 @@ fn given_no_model_fields_when_station_built_then_a_1_phase_32_a_sim_with_one_con
 #[test]
 fn given_a_spawn_line_with_model_fields_when_station_built_then_it_carries_them() {
     let line = r#"{"command":"spawn","prefix":"CP","count":1,"vendor":"ACME","model":"WB22",
-        "firmware_version":"1.4.2","voltage_v":120,"max_current_a":16,"phases":1,"connectors":2,"main_meter":true}"#;
+        "firmware_version":"1.4.2","voltage_v":120,"max_current_a":16,"phases":1,"connectors":2,"main_meter":true,
+        "data_transfer_vendors":["com.example"]}"#;
     let model: Model = serde_json::from_str(line).unwrap();
 
     let station = model.station("CP1", false).unwrap();
@@ -39,6 +40,7 @@ fn given_a_spawn_line_with_model_fields_when_station_built_then_it_carries_them(
     );
     assert_eq!(station.connectors.len(), 2);
     assert!(station.main_meter);
+    assert_eq!(station.data_transfer_vendors, ["com.example"]);
 }
 
 #[test]

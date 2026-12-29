@@ -19,10 +19,17 @@ pub struct Station {
     pub max_output_a: f64,
     pub jitter: bool,
     pub main_meter: bool,
+    pub data_transfer_vendors: Vec<String>,
     pub connectors: Vec<Connector>,
 }
 
 impl Station {
+    pub fn accepts_data_transfer_from(&self, vendor_id: &str) -> bool {
+        self.data_transfer_vendors
+            .iter()
+            .any(|vendor| vendor.eq_ignore_ascii_case(vendor_id))
+    }
+
     pub fn limit_w(&self) -> f64 {
         self.voltage_v * self.max_current_a * f64::from(self.phases)
     }

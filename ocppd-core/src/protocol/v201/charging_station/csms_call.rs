@@ -239,9 +239,15 @@ impl ChargingStation {
             "CostUpdated" => answer(payload, |request: CostUpdatedRequest| {
                 Ok(self.cost_updated(out, now, request))
             }),
-            "DataTransfer" => answer(payload, |_: DataTransferRequest| {
+            "DataTransfer" => answer(payload, |request: DataTransferRequest| {
+                let vendor_id = request.vendor_id.as_str();
+                let status = if self.station.accepts_data_transfer_from(vendor_id) {
+                    DataTransferStatus::Accepted
+                } else {
+                    DataTransferStatus::UnknownVendorId
+                };
                 Ok(DataTransferResponse {
-                    status: DataTransferStatus::UnknownVendorId,
+                    status,
                     status_info: None,
                     data: None,
                 })

@@ -63,6 +63,7 @@ echo '{"command":"spawn","prefix":"CS","count":10,"ocpp":"2.0.1"}' >&3
 | `{"command":"wire_log","on":true}` | send this client a `wire` line for every OCPP frame a station sends or receives (below); `false` stops them; other clients are not affected |
 | `{"command":"fail_transfer","station":"CP1","stage":"download"}` | make the next firmware download fail; other stages are `signature`, `install` and `upload` (diagnostics or log) |
 | `{"command":"configure","station":"CP1","key":"HeartbeatInterval","value":"60"}` | change a setting while the station runs, with the same rules and effects as a change from the CSMS: a 1.6 key, or a 2.0.1 `Component.Variable`; the change shows as `configuration_changed` (1.6) or `variable_changed` (2.0.1); read-only settings only while the station is not connected ([Configuration](configuration.md#read-only-settings)) |
+| `{"command":"set_data_transfer_vendors","station":"CP1","vendors":["com.example"]}` | replace the vendorIds whose DataTransfer the station accepts, at any time |
 | `{"command":"send","station":"CP1","action":"DataTransfer","payload":{"vendorId":"com.example"}}` | send any call as given, through the station's queue; the answer comes back as `call_answered` (or `call_failed`, `call_timed_out`, or `call_abandoned` when a disconnect or reboot drops it) and the station does not act on it |
 
 `describe` answers only the client that asked, with the station's current
@@ -165,3 +166,4 @@ The main kinds:
 | `connect_failed` | the CSMS could not be reached or refused the connection (`reason`) |
 | `call_retried`, `call_abandoned`, `intent_rejected`, `command_rejected` | a message is retried or given up, or a command is refused |
 | `call_answered` | the CSMS answers a `send` (`action`, `payload`) |
+| `data_transfer_vendors_changed` | `set_data_transfer_vendors` changed the accepted vendorIds (`vendors`) |
