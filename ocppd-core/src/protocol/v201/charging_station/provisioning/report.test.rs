@@ -80,14 +80,18 @@ fn given_twelve_evses_when_full_inventory_asked_then_split_with_seq_no_and_tbc_p
     get_base_report(&mut run, "FullInventory");
 
     let reports = reports(&run);
-    assert_eq!(reports.len(), 2);
+    assert_eq!(reports.len(), 3);
     assert_eq!(reports[0]["reportData"].as_array().unwrap().len(), 100);
+    let marks: Vec<_> = reports
+        .iter()
+        .map(|report| (report["seqNo"].clone(), report["tbc"].clone()))
+        .collect();
     assert_eq!(
-        (reports[0]["seqNo"].clone(), reports[0]["tbc"].clone()),
-        (json!(0), json!(true))
-    );
-    assert_eq!(
-        (reports[1]["seqNo"].clone(), reports[1]["tbc"].clone()),
-        (json!(1), json!(false))
+        marks,
+        [
+            (json!(0), json!(true)),
+            (json!(1), json!(true)),
+            (json!(2), json!(false))
+        ]
     );
 }

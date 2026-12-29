@@ -3,8 +3,9 @@ use crate::protocol::v201::charging_station::security::certificates::{
     ADDITIONAL_ROOT_CERTIFICATE_CHECK, CAPACITY,
 };
 use crate::protocol::v201::charging_station::security::{
-    BASIC_AUTH_PASSWORD, CERT_SIGNING_REPEAT_TIMES, CERT_SIGNING_WAIT_MINIMUM, CERTIFICATE_ENTRIES,
-    ORGANIZATION_NAME, SECURITY_CTRLR, SECURITY_PROFILE,
+    ALLOW_CSMS_TLS_WILDCARDS, BASIC_AUTH_PASSWORD, CERT_SIGNING_REPEAT_TIMES,
+    CERT_SIGNING_WAIT_MINIMUM, CERTIFICATE_ENTRIES, ORGANIZATION_NAME, SECURITY_CTRLR,
+    SECURITY_PROFILE,
 };
 use crate::protocol::v201::messages::provisioning::report::{DataType, Mutability};
 
@@ -46,6 +47,13 @@ pub fn rows() -> Vec<Row> {
             "false",
             ReadOnly,
             Boolean,
+        ),
+        row(
+            SECURITY_CTRLR,
+            ALLOW_CSMS_TLS_WILDCARDS,
+            "false",
+            ReadWrite,
+            DataType::Boolean,
         ),
         row(SECURITY_CTRLR, SECURITY_PROFILE, "0", ReadOnly, Integer)
             .min(0.0)

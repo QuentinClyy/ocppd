@@ -327,15 +327,13 @@ fn given_spawn_password_when_the_csms_sets_an_authorization_key_then_the_key_rep
 }
 
 #[test]
-fn given_a_new_charge_point_then_wildcard_certificates_refused_until_allowed_at_spawn() {
+fn given_a_new_charge_point_then_wildcard_certificates_refused_until_the_csms_allows_them() {
     let mut csms = Csms::booted();
     let refused = csms.charge_point.allows_wildcard_certificates();
-    let by_csms = csms.configure(0, "AllowCSMSTLSWildcards", "true");
-    csms.disconnect(0);
 
-    csms.charge_point.configure("AllowCSMSTLSWildcards", "true");
+    let status = csms.configure(0, "AllowCSMSTLSWildcards", "true");
 
     assert!(!refused);
-    assert_eq!(by_csms, "Rejected");
+    assert_eq!(status, "Accepted");
     assert!(csms.charge_point.allows_wildcard_certificates());
 }
